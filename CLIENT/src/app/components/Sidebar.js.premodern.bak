@@ -1,0 +1,57 @@
+'use client';
+
+import { BarChart3, FileText, Activity, HardDrive, Settings } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+
+export default function Sidebar() {
+  const pathname = usePathname();
+
+  const menuItems = [
+    { name: 'Overview', icon: BarChart3, href: '/' },
+    { name: 'MX Outgoing Files', icon: FileText, href: '/mxFiles' },
+    {name: 'MT Outgoing Files', icon: FileText, href: '/mtFiles'},
+    { name: 'Activity', icon: Activity, href: '/activity'},
+    { name: 'Backup', icon: HardDrive, href: '/backup'},
+    { name: 'Setup', icon: Settings, href: '/setup'},
+  ];
+
+  return (
+    <div className="w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 h-screen fixed left-0 top-0 flex flex-col">
+      {/* Logo */}
+      <div className="p-6 flex items-center  gap-3">
+        <div className="w-8 h-8 bg-[#000083] rounded-lg flex items-center justify-center">
+          <FileText className="h-5 w-5 text-white" />
+        </div>
+        <span className="text-lg font-bold text-gray-900 dark:text-white">
+          MX File Monitor
+        </span>
+      </div>
+
+      {/* Navigation */}
+      <nav className="flex-1 px-4 space-y-1">
+        {menuItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = pathname === item.href;
+          return (
+            <Link
+              key={item.name}
+              href={item.href}
+              className={`
+                flex items-center gap-3 px-4 py-3 rounded-lg transition-colors
+                ${isActive 
+                  ? 'bg-blue-50 dark:bg-blue-900/20 text-[#000083]  dark:text-blue-400' 
+                  : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800'
+                }
+              `}
+            >
+              <Icon className="h-5 w-5" />
+              <span className="font-medium">{item.name}</span>
+            </Link>
+          );
+        })}
+
+      </nav>
+    </div>
+  );
+}

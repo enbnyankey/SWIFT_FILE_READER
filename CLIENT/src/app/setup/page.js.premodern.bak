@@ -1,0 +1,1138 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import {
+  Settings,
+  Mail,
+  Printer,
+  Bell,
+  Shield,
+  Folder,
+  Globe,
+  Users,
+  Key,
+  Save,
+  RefreshCw,
+  Check,
+  Plus,
+  Edit2,
+  Trash2,
+  X,
+} from "lucide-react";
+import { API_BASE_URL, authFetch } from "../../lib/api";
+
+export default function SetupPage() {
+  const [saveStatus, setSaveStatus] = useState("idle");
+  const [activeTab, setActiveTab] = useState("folders1");
+  const [configurationName, setConfigurationName] = useState("");
+  const [sourcePath, setSourcePath] = useState("");
+  const [sourceType, setSourceType] = useState("Local");
+  const [storageType, setStorageType] = useState("Local");
+  const [destinationPath, setDestinationPath] = useState("");
+  const [destinationType, setDestinationType] = useState("Local");
+  const [backupType, setBackupType] = useState("Local");
+  const [backupPath, setBackupPath] = useState("");
+  const [allowedExtensions, setAllowedExtensions] = useState([
+    "xml",
+    "pacs",
+    "camf",
+  ]);
+  const [newExtension, setNewExtension] = useState("");
+  const [editingPathId, setEditingPathId] = useState(null);
+  const [lastConfigCheck, setLastConfigCheck] = useState(null);
+  const [systemStatus, setSystemStatus] = useState("All services active");
+  const [isSystemActive, setIsSystemActive] = useState(true);
+  const [collaboratorCount, setCollaboratorCount] = useState(0);
+  const [toast, setToast] = useState({ show: false, message: "", type: "success" });
+  const [modal, setModal] = useState({ show: false, message: "", type: "success" });
+
+  const [pathRows, setPathRows] = useState([
+    { id: 1, function: "SOURCE", path: sourcePath, storageType: sourceType },
+    {
+      id: 2,
+      function: "DESTINATION",
+      path: destinationPath,
+      storageType: destinationType,
+    },
+    { id: 3, function: "BACKUP", path: backupPath, storageType: backupType },
+  ]);
+  const [printers, setPrinters] = useState([]);
+
+  useEffect(() => {
+    const fetchSystemStatus = async () => {
+      try {
+        const response = await authFetch(
+          `${API_BASE_URL}/system/getSystemStatus`,
+        );
+        if (!response.ok) {
+          console.error("Response status:", response.status);
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const text = await response.text();
+        console.log("Raw response:", text);
+        if (!text) {
+          throw new Error("Empty response from server");
+        }
+        const data = JSON.parse(text);
+        console.log("Fetched system status:", data);
+        setLastConfigCheck(data.lastConfigCheck);
+        setSystemStatus(data.systemStatus || "All services active");
+        setCollaboratorCount(data.collaboratorCount || 0);
+        setIsSystemActive(data.isActive !== false);
+      } catch (error) {
+        console.error("Failed to fetch system status:", error);
+        setSystemStatus("Connection error");
+      }
+    };
+
+
+     const fetchLatestPrintPath = async () => {
+      try {
+        // Determine endpoint based on active tab
+        const endpoint = activeTab === "folders1" 
+          ? `${API_BASE_URL}/tbPrintPaths/getLatestPrintPath`
+          : `${API_BASE_URL}/mtFileTransfer/getFolderPaths`;
+        
+        const response = await authFetch(endpoint);
+        if (response.ok) {
+          const data = await response.json();
+          console.log("Fetched print path data:", data);
+          
+          // Handle both MX and MT response formats
+          let pathData;
+          if (activeTab === "folders1") {
+            pathData = data.printPath || data;
+          } else {
+            // MT endpoint returns { data: [], lastUpdated: {...} }
+            pathData = data.lastUpdated || (data.data && data.data[0]) || data;
+          }
+          
+          if (pathData) {
+            const sourcePath = pathData.source_path || "";
+            const sourceType = (pathData.source_path_type || "LOCAL").toUpperCase();
+            const destPath = pathData.destination_path || "";
+            const destType = (pathData.destination_path_type || "LOCAL").toUpperCase();
+            const bkupPath = pathData.backup_path || "";
+            const bkupType = (pathData.backup_path_type || "LOCAL").toUpperCase();
+            
+            setConfigurationName(pathData.configuration_name || "");
+            setSourcePath(sourcePath);
+            setSourceType(sourceType);
+            setDestinationPath(destPath);
+            setDestinationType(destType);
+            setBackupPath(bkupPath);
+            setBackupType(bkupType);
+            // Only update extensions if API returns a non-empty array, otherwise keep defaults
+            if (pathData.allowed_extensions && Array.isArray(pathData.allowed_extensions) && pathData.allowed_extensions.length > 0) {
+              setAllowedExtensions(pathData.allowed_extensions);
+            }
+            // If no extensions returned, keep the current state (don't reset to empty)
+            // Update pathRows with fetched data
+            setPathRows([
+              { id: 1, function: "SOURCE", path: sourcePath, storageType: sourceType },
+              { id: 2, function: "DESTINATION", path: destPath, storageType: destType },
+              { id: 3, function: "BACKUP", path: bkupPath, storageType: bkupType },
+            ]);
+          }
+        }
+      } catch (error) {
+        console.error("Failed to fetch print path:", error);
+      }
+    };
+
+
+       const fetchLastTwoPrinters = async () => {
+      try {
+        const response = await authFetch(
+          `${API_BASE_URL}/tbPrinters/getLastTwoPrinters`,
+        );
+        if (response.ok) {
+          const data = await response.json();
+          console.log("Fetched last two printers:", data);
+          if (data.printers && data.printers.length > 0) {
+            const printersList = data.printers.map((printer) => ({
+              id: printer.printer_id,
+              name: printer.printer_name,
+              model: printer.printer_ip,
+              location: "",
+              status: printer.status,
+            }));
+            setPrinters(printersList);
+          }
+        }
+      } catch (error) {
+        console.error("Failed to fetch printers:", error);
+      }
+    };
+    fetchLastTwoPrinters();
+    fetchLatestPrintPath();
+    fetchSystemStatus();
+  }, [activeTab]);
+
+
+
+  const handleDiscardChanges = () => {
+    console.log("Changes discarded");
+  };
+
+  const addExtension = () => {
+    if (newExtension && !allowedExtensions.includes(newExtension)) {
+      setAllowedExtensions([...allowedExtensions, newExtension]);
+      setNewExtension("");
+    }
+  };
+
+  const removeExtension = (ext) => {
+    setAllowedExtensions(allowedExtensions.filter((e) => e !== ext));
+  };
+
+  const addPathRow = () => {
+    const newId = Math.max(...pathRows.map((r) => r.id), 0) + 1;
+    setPathRows([
+      ...pathRows,
+      { id: newId, function: "", path: "", storageType: "Local" },
+    ]);
+  };
+
+  const updatePathRow = (id, field, value) => {
+    setPathRows(
+      pathRows.map((row) => (row.id === id ? { ...row, [field]: value } : row)),
+    );
+  };
+
+  const deletePathRow = (id) => {
+    setPathRows(pathRows.filter((row) => row.id !== id));
+  };
+
+  const addPrinter = async () => {
+    try {
+      const newPrinter = {
+        printerName: "New Printer",
+        printerUrl: "",
+        printer_model: "",
+        isDefault: false,
+      };
+
+      const response = await authFetch(
+        `${API_BASE_URL}/tbPrinters/addNewPrinter`,
+        {
+          method: "POST",
+          body: JSON.stringify(newPrinter),
+        },
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log("Printer added successfully:", data);
+
+        const newId = Math.max(...printers.map((p) => p.id), 0) + 1;
+        setPrinters([
+          ...printers,
+          {
+            id: newId,
+            name: data.printer?.printer_name || "New Printer",
+            model: data.printer?.printer_ip || "",
+            location: "",
+            status: data.printer.status,
+          },
+        ]);
+      } else {
+        console.error("Failed to add printer:", response.statusText);
+      }
+    } catch (error) {
+      console.error("Error adding printer:", error);
+    }
+  };
+
+  const updatePrinter = (id, field, value) => {
+    setPrinters(
+      printers.map((p) => (p.id === id ? { ...p, [field]: value } : p)),
+    );
+  };
+
+  const deletePrinter = async (id) => {
+    try {
+      const response = await authFetch(
+        `${API_BASE_URL}/tbPrinters/deletePrinter/${id}`,
+        {
+          method: "DELETE",
+        },
+      );
+
+      if (response.ok) {
+        console.log("Printer deleted successfully");
+        setPrinters(printers.filter((p) => p.id !== id));
+      } else {
+        console.error("Failed to delete printer:", response.statusText);
+      }
+    } catch (error) {
+      console.error("Error deleting printer:", error);
+    }
+  };
+
+  const getPathPlaceholder = (functionType) => {
+    switch (functionType) {
+      case "SOURCE":
+        return "Enter source directory path...";
+      case "DESTINATION":
+        return "Enter destination directory path...";
+      case "BACKUP":
+        return "Enter backup directory path...";
+      default:
+        return "Enter path...";
+    }
+  };
+
+  const tabs = [
+    { id: "folders1", label: "MX setup", icon: Folder },
+    { id: "folders2", label: "MT setup", icon: Folder },
+    // { id: 'general', label: 'General', icon: Settings },
+    // { id: 'email', label: 'Email', icon: Mail },
+    // { id: 'printing', label: 'Printing', icon: Printer },
+    // { id: 'notifications', label: 'Notifications', icon: Bell },
+    // { id: 'security', label: 'Security', icon: Shield },
+    // { id: 'folders', label: 'Folders', icon: Folder },
+  ];
+
+  const addNewPrintPath = async () => {
+    setSaveStatus("saving");
+    try {
+      // Sync pathRows to individual state variables before saving
+      const sourceRow = pathRows.find(row => row.function === "SOURCE");
+      const destinationRow = pathRows.find(row => row.function === "DESTINATION");
+      const backupRow = pathRows.find(row => row.function === "BACKUP");
+      
+      console.log("pathRows:", pathRows);
+      console.log("sourceRow:", sourceRow);
+      console.log("destinationRow:", destinationRow);
+      console.log("backupRow:", backupRow);
+
+      const newPrintPath = activeTab === "folders1" ? {
+        configurationName: configurationName,
+        allowedExtensions: Array.isArray(allowedExtensions) ? allowedExtensions : [],
+        sourcePath: sourceRow?.path || "",
+        sourcePathType: (sourceRow?.storageType || "Local").toUpperCase(),
+        sourcePathCredentials: null,
+        destinationPath: destinationRow?.path || "",
+        destinationPathType: (destinationRow?.storageType || "Local").toUpperCase(),
+        destinationPathCredentials: null,
+        backupPath: backupRow?.path || "",
+        backupPathType: (backupRow?.storageType || "Local").toUpperCase(),
+        backupPathCredentials: null,
+      } : {
+        configuration_name: configurationName,
+        allowed_extensions: Array.isArray(allowedExtensions) ? allowedExtensions : [],
+        source_path: sourceRow?.path || "",
+        source_path_type: (sourceRow?.storageType || "Local").toLowerCase(),
+        source_path_credentials: null,
+        destination_path: destinationRow?.path || "",
+        destination_path_type: (destinationRow?.storageType || "Local").toLowerCase(),
+        destination_path_credentials: null,
+        backup_path: backupRow?.path || "",
+        backup_path_type: (backupRow?.storageType || "Local").toLowerCase(),
+        backup_path_credentials: null,
+      };
+      
+      console.log("Sending payload:", newPrintPath);
+      
+      // Validate required fields based on active tab
+      if (activeTab === "folders1") {
+        // MX validation (camelCase)
+        if (!newPrintPath.configurationName) {
+          throw new Error("Configuration name is required");
+        }
+        if (!newPrintPath.sourcePath) {
+          throw new Error("Source path is required");
+        }
+        if (!newPrintPath.destinationPath) {
+          throw new Error("Destination path is required");
+        }
+      } else {
+        // MT validation (snake_case)
+        if (!newPrintPath.configuration_name) {
+          throw new Error("Configuration name is required");
+        }
+        if (!newPrintPath.source_path) {
+          throw new Error("Source path is required");
+        }
+        if (!newPrintPath.destination_path) {
+          throw new Error("Destination path is required");
+        }
+      }
+
+      const response = await authFetch(
+        activeTab === "folders1"
+          ? `${API_BASE_URL}/tbPrintPaths/addNewPrintPath`
+          : `${API_BASE_URL}/mtFileTransfer/createFolderPaths`,
+        {
+          method: "POST",
+          body: JSON.stringify(newPrintPath),
+        },
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log("Print path added successfully:", data);
+        setSaveStatus("saved");
+        setModal({
+          show: true,
+          message: "Print path added successfully!",
+          type: "success"
+        });
+        setTimeout(() => setSaveStatus("idle"), 2000);
+      } else {
+        setSaveStatus("idle");
+        setModal({
+          show: true,
+          message: "Failed to add print path: " + response.statusText,
+          type: "error"
+        });
+        console.error("Failed to add print path:", response.statusText);
+      }
+    } catch (error) {
+      setSaveStatus("idle");
+      setModal({
+        show: true,
+        message: "Error adding print path: " + error.message,
+        type: "error"
+      });
+      console.error("Error adding new print path:", error);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      {/* Modal Notification */}
+      {modal.show && (
+        <div className="fixed inset-0 bg-black/50 dark:bg-black/70 flex items-center justify-center z-50 animate-in fade-in">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-md w-full mx-4 animate-in scale-in">
+            {/* Modal Header */}
+            <div className={`px-6 py-4 border-b ${
+              modal.type === "success"
+                ? "border-green-200 dark:border-green-900 bg-green-50 dark:bg-green-900/20"
+                : "border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-900/20"
+            }`}>
+              <div className="flex items-center gap-3">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                  modal.type === "success"
+                    ? "bg-green-500 text-white"
+                    : "bg-red-500 text-white"
+                }`}>
+                  {modal.type === "success" ? (
+                    <Check className="h-6 w-6" />
+                  ) : (
+                    <X className="h-6 w-6" />
+                  )}
+                </div>
+                <h2 className={`text-lg font-bold ${
+                  modal.type === "success"
+                    ? "text-green-900 dark:text-green-300"
+                    : "text-red-900 dark:text-red-300"
+                }`}>
+                  {modal.type === "success" ? "Success" : "Error"}
+                </h2>
+              </div>
+            </div>
+
+            {/* Modal Body */}
+            <div className="px-6 py-6">
+              <p className="text-gray-700 dark:text-gray-300 text-base leading-relaxed">
+                {modal.message}
+              </p>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-end">
+              <button
+                onClick={() => setModal({ ...modal, show: false })}
+                className={`px-6 py-2 rounded-lg font-medium transition-colors ${
+                  modal.type === "success"
+                    ? "bg-green-500 hover:bg-green-600 text-white"
+                    : "bg-red-500 hover:bg-red-600 text-white"
+                }`}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      <div className="max-w-7xl mx-auto pt-2 px-8 pb-">
+        {/* Header */}
+        <div className=" flex items-center justify-end">
+          
+          <div className="flex gap-2">
+            <button
+              onClick={handleDiscardChanges}
+              className="px-6 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+            >
+              Discard
+            </button>
+            <button
+              onClick={addNewPrintPath}
+              disabled={saveStatus === "saving"}
+              className="px-6 bg-[#000083] hover:bg-blue-700 text-white rounded-md font-medium transition-colors disabled:opacity-50 flex items-center gap-2"
+            >
+              {saveStatus === "saving" && (
+                <RefreshCw className="h-4 w-4 animate-spin" />
+              )}
+              {saveStatus === "saved" && <Check className="h-4 w-4" />}
+              {saveStatus === "idle" && <Save className="h-4 w-4" />}
+              {saveStatus === "saving"
+                ? "Saving..."
+                : saveStatus === "saved"
+                  ? "Saved!"
+                  : "Save Changes"}
+            </button>
+          </div>
+        </div>
+
+        {/* Tabs Navigation */}
+        <div className=" flex gap-2 border-b border-gray-200 dark:border-gray-700 overflow-x-auto">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 px-4 py-3 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${
+                  activeTab === tab.id
+                    ? "border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400"
+                    : "border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Main Content Card */}
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+          {/* General Tab */}
+          {activeTab === "folders1" && (
+            <div className="space-y-8">
+              {/* General Information Section */}
+              <div>
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+                    <Settings className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                  </div>
+                  <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+                    General Information
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                      CONFIGURATION NAME
+                    </label>
+                    <input
+                      type="text"
+                      value={configurationName}
+                      onChange={(e) => setConfigurationName(e.target.value)}
+                      placeholder="Enter configuration name"
+                      className="w-full px-4 py-2 border border-gray-300  dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      style={{ fontFamily: "poppins, sans-serif " }}
+                    />
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      A unique identifier for this file transfer process.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                      ALLOWED EXTENSIONS
+                    </label>
+                    <div className="flex gap-2 flex-wrap items-center px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 focus-within:ring-2 focus-within:ring-blue-500">
+                      {allowedExtensions.map((ext) => (
+                        <span
+                          key={ext}
+                          className="inline-flex items-center gap-2 px-3 py-1 bg-blue-100 dark:bg-blue-900/30 rounded-full text-sm text-blue-700 dark:text-blue-400"
+                        >
+                          {ext}
+                          <button
+                            onClick={() => removeExtension(ext)}
+                            className="hover:text-blue-900 dark:hover:text-blue-300"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                      <input
+                        type="text"
+                        value={newExtension}
+                        onChange={(e) => setNewExtension(e.target.value)}
+                        onKeyPress={(e) => e.key === "Enter" && addExtension()}
+                        placeholder="Add extension..."
+                        className="flex-1 min-w-20 border-0 bg-transparent text-gray-900 dark:text-white text-sm focus:outline-none placeholder-gray-400"
+                      />
+                    </div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      Press Enter to add. Files without these extensions will be
+                      ignored.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <hr className="border-gray-200 dark:border-gray-700" />
+
+              {/* Path Configuration Section */}
+              <div>
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+                      <Folder className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    </div>
+                    <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+                      Path Configuration
+                    </h2>
+                  </div>
+                  {/* <button
+                    onClick={addPathRow}
+                    className="flex items-center gap-2 px-4 py-2 text-blue-600 dark:text-blue-400 text-sm font-medium hover:bg-blue-100 bg-blue-50 dark:hover:bg-blue-900/10 rounded-lg transition-colors"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add Path Row
+                  </button> */}
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-gray-200 dark:border-gray-700">
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">
+                          FUNCTION
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">
+                          DIRECTORY PATH
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">
+                          STORAGE TYPE
+                        </th>
+                        <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 dark:text-gray-400">
+                          ACTION
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pathRows.map((row) => (
+                        <tr
+                          key={row.id}
+                          className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                        >
+                          <td className="px-4 py-3">
+                            <select
+                              value={row.function}
+                              onChange={(e) =>
+                                updatePathRow(
+                                  row.id,
+                                  "function",
+                                  e.target.value,
+                                )
+                              }
+                              className="px-3 py-1 bg-gray-100 dark:bg-gray-600 text-gray-800 dark:text-white rounded text-sm border-0"
+                            >
+                              <option value="">Select...</option>
+                              <option value="SOURCE">SOURCE</option>
+                              <option value="DESTINATION">DESTINATION</option>
+                              <option value="BACKUP">BACKUP</option>
+                            </select>
+                          </td>
+                          <td className="px-4 py-3">
+                            <input
+                              type="text"
+                              disabled={editingPathId !== row.id}
+                              value={row.path}
+                              placeholder={getPathPlaceholder(row.function)}
+                              onChange={(e) =>
+                                updatePathRow(row.id, "path", e.target.value)
+                              }
+                              className={`w-full px-3 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white ${
+                                editingPathId !== row.id
+                                  ? "opacity-60 cursor-not-allowed"
+                                  : ""
+                              }`}
+                            />
+                          </td>
+                          <td className="px-4 py-3">
+                            <select
+                              value={row.storageType}
+                              onChange={(e) =>
+                                updatePathRow(
+                                  row.id,
+                                  "storageType",
+                                  e.target.value,
+                                )
+                              }
+                              className="px-3 py-1 bg-gray-100 dark:bg-gray-600 text-gray-800 dark:text-white rounded text-sm border-0"
+                            >
+                              <option>Local</option>
+                              <option>Network</option>
+                              <option>SSH</option>
+                            </select>
+                          </td>
+                          <td className="px-4 py-3 text-center">
+                            <div className="flex items-center justify-center gap-2">
+                              <button
+                                onClick={() =>
+                                  setEditingPathId(
+                                    editingPathId === row.id ? null : row.id,
+                                  )
+                                }
+                                className={`p-2 transition-colors ${
+                                  editingPathId === row.id
+                                    ? "text-blue-600 hover:text-blue-700"
+                                    : "text-gray-400 hover:text-blue-600"
+                                }`}
+                              >
+                                <Edit2 className="h-4 w-4" />
+                              </button>
+                              <button
+                                onClick={() => deletePathRow(row.id)}
+                                className="p-2 text-gray-400 hover:text-red-600 transition-colors"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <hr className="border-gray-200 dark:border-gray-700" />
+
+              {/* Printer Configuration Section */}
+              <div>
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+                      <Printer className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    </div>
+                    <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+                      Printer Configuration
+                    </h2>
+                  </div>
+                  <button
+                    onClick={addPrinter}
+                    className="flex items-center gap-2 px-4 py-2 text-blue-600  bg-blue-100 text-sm font-medium border border-gray-200  hover:bg-blue-50 dark:hover:bg-blue-900/10 rounded-lg transition-colors"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add Printer
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {printers.map((printer) => (
+                    <div
+                      key={printer.id}
+                      className="border border-gray-200 dark:border-gray-700 rounded-lg p-4"
+                    >
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+                            <Printer className="h-5 w-5 text-blue-600 " />
+                          </div>
+                          <div>
+                            <p className="font-semibold text-gray-900 dark:text-white">
+                              {printer.name}
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                              {printer.model}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <button className="p-2 text-gray-400 hover:text-blue-600 transition-colors">
+                            <Edit2 className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={() => deletePrinter(printer.id)}
+                            className="p-2 text-gray-400 hover:text-red-600 transition-colors"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                      <div className="space-y-2 text-sm">
+                        <p className="text-gray-600 dark:text-gray-400">
+                          <span className="font-medium">Location:</span>{" "}
+                          {printer.location}
+                        </p>
+                        <div className="flex items-center justify-between">
+                          <span className="text-gray-600 dark:text-gray-400">
+                            <span className="font-medium">Status:</span>{" "}
+                            {printer.status}
+                          </span>
+                          <span
+                            className={`px-2 py-1 rounded-full text-xs font-medium ${
+                              printer.status === "ACTIVE"
+                                ? "bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400"
+                                : printer.status === "INACTIVE"
+                                  ? "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400"
+                                  : "bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400"
+                            }`}
+                          >
+                            ● {printer.status}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  {printers.length === 0 && (
+                    <div className="lg:col-span-2 text-center py-8 text-gray-500">
+                      <Printer className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                      <p>No printers configured</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* System Status Footer */}
+              <div className="border-t border-gray-200 dark:border-gray-700 pt-6 flex items-center justify-between bg-blue-50 dark:bg-blue-900/10 -mx-6 -mb-6 px-6 py-4 rounded-b-xl">
+                <div className="flex items-center gap-3">
+                  <div className="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center">
+                    <Check className="h-4 w-4 text-white" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-gray-900 dark:text-white text-sm">
+                      Last configuration check:{" "}
+                      {lastConfigCheck || "Loading..."}
+                    </p>
+                    <p className={`text-xs ${isSystemActive ? "text-gray-600 dark:text-gray-400" : "text-red-600 dark:text-red-400"}`} suppressHydrationWarning>
+                      {systemStatus}
+                    </p>
+                  </div>
+                </div>
+                <p className="text-xs text-gray-600 dark:text-gray-400" suppressHydrationWarning>
+                  {collaboratorCount} collaborator
+                  {collaboratorCount !== 1 ? "s" : ""} have access
+                </p>
+              </div>
+            </div>
+          )}
+    {activeTab === "folders2" && (
+            <div className="space-y-8">
+              {/* General Information Section */}
+              <div>
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+                    <Settings className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                  </div>
+                  <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+                    General Information
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                      CONFIGURATION NAME
+                    </label>
+                    <input
+                      type="text"
+                      value={configurationName}
+                      onChange={(e) => setConfigurationName(e.target.value)}
+                      placeholder="Enter configuration name"
+                      className="w-full px-4 py-2 border border-gray-300  dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      style={{ fontFamily: "poppins, sans-serif " }}
+                    />
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      A unique identifier for this file transfer process.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                      ALLOWED EXTENSIONS
+                    </label>
+                    <div className="flex gap-2 flex-wrap items-center px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 focus-within:ring-2 focus-within:ring-blue-500">
+                      {allowedExtensions.map((ext) => (
+                        <span
+                          key={ext}
+                          className="inline-flex items-center gap-2 px-3 py-1 bg-blue-100 dark:bg-blue-900/30 rounded-full text-sm text-blue-700 dark:text-blue-400"
+                        >
+                          {ext}
+                          <button
+                            onClick={() => removeExtension(ext)}
+                            className="hover:text-blue-900 dark:hover:text-blue-300"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                      <input
+                        type="text"
+                        value={newExtension}
+                        onChange={(e) => setNewExtension(e.target.value)}
+                        onKeyPress={(e) => e.key === "Enter" && addExtension()}
+                        placeholder="Add extension..."
+                        className="flex-1 min-w-20 border-0 bg-transparent text-gray-900 dark:text-white text-sm focus:outline-none placeholder-gray-400"
+                      />
+                    </div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      Press Enter to add. Files without these extensions will be
+                      ignored.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <hr className="border-gray-200 dark:border-gray-700" />
+
+              {/* Path Configuration Section */}
+              <div>
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+                      <Folder className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    </div>
+                    <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+                      Path Configuration
+                    </h2>
+                  </div>
+                  {/* <button
+                    onClick={addPathRow}
+                    className="flex items-center gap-2 px-4 py-2 text-blue-600 dark:text-blue-400 text-sm font-medium hover:bg-blue-100 bg-blue-50 dark:hover:bg-blue-900/10 rounded-lg transition-colors"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add Path Row
+                  </button> */}
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-gray-200 dark:border-gray-700">
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">
+                          FUNCTION
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">
+                          DIRECTORY PATH
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">
+                          STORAGE TYPE
+                        </th>
+                        <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 dark:text-gray-400">
+                          ACTION
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pathRows.map((row) => (
+                        <tr
+                          key={row.id}
+                          className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                        >
+                          <td className="px-4 py-3">
+                            <select
+                              value={row.function}
+                              onChange={(e) =>
+                                updatePathRow(
+                                  row.id,
+                                  "function",
+                                  e.target.value,
+                                )
+                              }
+                              className="px-3 py-1 bg-gray-100 dark:bg-gray-600 text-gray-800 dark:text-white rounded text-sm border-0"
+                            >
+                              <option value="">Select...</option>
+                              <option value="SOURCE">SOURCE</option>
+                              <option value="DESTINATION">DESTINATION</option>
+                              <option value="BACKUP">BACKUP</option>
+                            </select>
+                          </td>
+                          <td className="px-4 py-3">
+                            <input
+                              type="text"
+                              disabled={editingPathId !== row.id}
+                              value={row.path}
+                              placeholder={getPathPlaceholder(row.function)}
+                              onChange={(e) =>
+                                updatePathRow(row.id, "path", e.target.value)
+                              }
+                              className={`w-full px-3 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white ${
+                                editingPathId !== row.id
+                                  ? "opacity-60 cursor-not-allowed"
+                                  : ""
+                              }`}
+                            />
+                          </td>
+                          <td className="px-4 py-3">
+                            <select
+                              value={row.storageType}
+                              onChange={(e) =>
+                                updatePathRow(
+                                  row.id,
+                                  "storageType",
+                                  e.target.value,
+                                )
+                              }
+                              className="px-3 py-1 bg-gray-100 dark:bg-gray-600 text-gray-800 dark:text-white rounded text-sm border-0"
+                            >
+                              <option>Local</option>
+                              <option>Network</option>
+                              <option>SSH</option>
+                            </select>
+                          </td>
+                          <td className="px-4 py-3 text-center">
+                            <div className="flex items-center justify-center gap-2">
+                              <button
+                                onClick={() =>
+                                  setEditingPathId(
+                                    editingPathId === row.id ? null : row.id,
+                                  )
+                                }
+                                className={`p-2 transition-colors ${
+                                  editingPathId === row.id
+                                    ? "text-blue-600 hover:text-blue-700"
+                                    : "text-gray-400 hover:text-blue-600"
+                                }`}
+                              >
+                                <Edit2 className="h-4 w-4" />
+                              </button>
+                              <button
+                                onClick={() => deletePathRow(row.id)}
+                                className="p-2 text-gray-400 hover:text-red-600 transition-colors"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <hr className="border-gray-200 dark:border-gray-700" />
+
+              {/* Printer Configuration Section */}
+              <div>
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+                      <Printer className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    </div>
+                    <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+                      Printer Configuration
+                    </h2>
+                  </div>
+                  <button
+                    onClick={addPrinter}
+                    className="flex items-center gap-2 px-4 py-2 text-blue-600  bg-blue-100 text-sm font-medium border border-gray-200  hover:bg-blue-50 dark:hover:bg-blue-900/10 rounded-lg transition-colors"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add Printer
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {printers.map((printer) => (
+                    <div
+                      key={printer.id}
+                      className="border border-gray-200 dark:border-gray-700 rounded-lg p-4"
+                    >
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+                            <Printer className="h-5 w-5 text-blue-600 " />
+                          </div>
+                          <div>
+                            <p className="font-semibold text-gray-900 dark:text-white">
+                              {printer.name}
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                              {printer.model}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <button className="p-2 text-gray-400 hover:text-blue-600 transition-colors">
+                            <Edit2 className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={() => deletePrinter(printer.id)}
+                            className="p-2 text-gray-400 hover:text-red-600 transition-colors"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                      <div className="space-y-2 text-sm">
+                        <p className="text-gray-600 dark:text-gray-400">
+                          <span className="font-medium">Location:</span>{" "}
+                          {printer.location}
+                        </p>
+                        <div className="flex items-center justify-between">
+                          <span className="text-gray-600 dark:text-gray-400">
+                            <span className="font-medium">Status:</span>{" "}
+                            {printer.status}
+                          </span>
+                          <span
+                            className={`px-2 py-1 rounded-full text-xs font-medium ${
+                              printer.status === "ACTIVE"
+                                ? "bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400"
+                                : printer.status === "INACTIVE"
+                                  ? "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400"
+                                  : "bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400"
+                            }`}
+                          >
+                            ● {printer.status}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  {printers.length === 0 && (
+                    <div className="lg:col-span-2 text-center py-8 text-gray-500">
+                      <Printer className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                      <p>No printers configured</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* System Status Footer */}
+              <div className="border-t border-gray-200 dark:border-gray-700 pt-6 flex items-center justify-between bg-blue-50 dark:bg-blue-900/10 -mx-6 -mb-6 px-6 py-4 rounded-b-xl">
+                <div className="flex items-center gap-3">
+                  <div className="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center">
+                    <Check className="h-4 w-4 text-white" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-gray-900 dark:text-white text-sm">
+                      Last configuration check:{" "}
+                      {lastConfigCheck || "Loading..."}
+                    </p>
+                    <p className={`text-xs ${isSystemActive ? "text-gray-600 dark:text-gray-400" : "text-red-600 dark:text-red-400"}`} suppressHydrationWarning>
+                      {systemStatus}
+                    </p>
+                  </div>
+                </div>
+                <p className="text-xs text-gray-600 dark:text-gray-400" suppressHydrationWarning>
+                  {collaboratorCount} collaborator
+                  {collaboratorCount !== 1 ? "s" : ""} have access
+                </p>
+              </div>
+            </div>
+          )}
+
+      
+
+       
+      
+
+        
+
+        </div>
+      </div>
+    </div>
+  );
+}

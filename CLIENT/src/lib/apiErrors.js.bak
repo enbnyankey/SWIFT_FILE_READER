@@ -1,0 +1,186 @@
+'use client';
+
+import { useState } from 'react';
+import toast from 'react-hot-toast';
+import { AlertCircle, Check, Copy, X } from 'lucide-react';
+import { API_BASE_URL } from './api';
+
+// ─────────── Error handling ───────────
+
+export const ERROR_TOAST_ID = 'login-error';
+
+export const MISSING_API_URL_ERROR = {
+  title: 'API address not configured',
+  detail: 'NEXT_PUBLIC_API_BASE_URL is missing from CLIENT/.env.local. Add it and restart the dev server.',
+  technical: 'API_BASE_URL is undefined',
+};
+
+class HttpError extends Error {
+  constructor(message, { status, statusText, method, path, body }) {
+    super(message);
+    this.name = 'HttpError';
+    this.status = status;
+    this.statusText = statusText;
+    this.method = method;
+    this.path = path;
+    this.body = body;
+  }
+}
+
+// fetch + JSON parsing that keeps the request details for error messages.
+export async function requestJson(method, path, payload, { requireToken = false } = {}) {
+  if (!API_BASE_URL) {
+    throw Object.assign(new Error('API base URL is not configured'), { missingApiUrl: true });
+  }
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method,
+      headers: payload ? { 'Content-Type': 'application/json' } : undefined,
+      body: payload ? JSON.stringify(payload) : undefined,
+    });
+  } catch (networkError) {
+    throw Object.assign(networkError, { network: true, method, path });
+  }
+
+  const text = await response.text();
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch (_) {
+    data = null;
+  }
+
+  if (!response.ok) {
+    const serverMessage = data?.errorMessage || data?.message || data?.error;
+    throw new HttpError(serverMessage || `The server returned HTTP ${response.status} ${response.statusText}`.trim(), {
+      status: response.status,
+      statusText: response.statusText,
+      method,
+      path,
+      body: text.slice(0, 300),
+    });
+  }
+
+  if (requireToken && (!data || !data.token)) {
+    throw new HttpError('The server responded OK but did not return a session token.', {
+      status: response.status,
+      statusText: response.statusText,
+      method,
+      path,
+      body: text.slice(0, 300),
+    });
+  }
+
+  return data || {};
+}
+
+// After a network failure, check whether the server is up at all.
+// An opaque no-cors request succeeds if the server answers, so a failure
+// with CORS but success without it means CORS is blocking this origin.
+async function probeServer() {
+  try {
+    await fetch(API_BASE_URL, { mode: 'no-cors', cache: 'no-store' });
+    return 'reachable';
+  } catch (_) {
+    return 'unreachable';
+  }
+}
+
+export async function explainFailure(failure, fallbackTitle) {
+  if (failure?.missingApiUrl) {
+    return MISSING_API_URL_ERROR;
+  }
+
+  const route = failure?.method ? `${failure.method} ${failure.path}` : '';
+
+  if (failure?.network) {
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const technical = `${failure.name}: ${failure.message} · ${route} · ${API_BASE_URL}`;
+
+    if ((await probeServer()) === 'reachable') {
+      return {
+        title: 'Request blocked by CORS',
+        detail: `The server at ${API_BASE_URL} is running but doesn't allow requests from ${origin}. Add ${origin} to CORS_ORIGINS in SERVER/.env and restart the server.`,
+        technical,
+      };
+    }
+
+    return {
+      title: "Can't reach the server",
+      detail: `No response from ${API_BASE_URL}. Check that the backend is running and that the address and port in CLIENT/.env.local are correct.`,
+      technical,
+    };
+  }
+
+  if (failure instanceof HttpError) {
+    const technical = `${route} → HTTP ${failure.status} ${failure.statusText || ''}`.trim() + (failure.body ? ` · ${failure.body}` : '');
+    let title = fallbackTitle;
+    if (failure.status === 401 || failure.status === 403) title = 'Request rejected';
+    else if (failure.status === 404) title = 'Endpoint not found';
+    else if (failure.status >= 500) title = 'Server error';
+    return { title, detail: failure.message, technical };
+  }
+
+  return {
+    title: fallbackTitle,
+    detail: failure?.message || 'Something went wrong.',
+    technical: failure?.name ? `${failure.name}: ${failure.message}` : undefined,
+  };
+}
+
+export function showErrorToast(info) {
+  toast.custom((t) => <ErrorToast t={t} {...info} />, { id: ERROR_TOAST_ID, duration: 10000 });
+}
+
+function ErrorToast({ t, title, detail, technical }) {
+  const [copied, setCopied] = useState(false);
+
+  const copyDetails = async () => {
+    try {
+      await navigator.clipboard.writeText([title, detail, technical].filter(Boolean).join('\n'));
+      setCopied(true);
+    } catch (_) {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <div
+      role="alert"
+      className={`pointer-events-auto w-[380px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-red-100 bg-white text-[#0b1435] shadow-[0_20px_40px_-16px_rgba(15,23,42,0.35)] transition-all duration-300 ${t.visible ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'}`}
+    >
+      <div className="flex gap-3 border-l-4 border-red-500 p-4">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
+          <AlertCircle className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">{title}</p>
+          {detail ? <p className="mt-1 text-[13px] leading-5 text-[#475467]">{detail}</p> : null}
+          {technical ? (
+            <p className="mt-2 break-all rounded-lg bg-[#f5f6fa] px-2.5 py-1.5 font-[ui-monospace,Consolas,monospace] text-[11px] leading-4 text-[#667085]">
+              {technical}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            onClick={copyDetails}
+            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#000083] hover:underline"
+          >
+            {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+            {copied ? 'Copied' : 'Copy details'}
+          </button>
+        </div>
+        <button
+          type="button"
+          onClick={() => toast.dismiss(t.id)}
+          className="h-7 w-7 shrink-0 rounded-lg text-[#98a2b3] transition-colors hover:bg-[#f2f4f7] hover:text-[#344054]"
+          aria-label="Dismiss"
+        >
+          <X className="mx-auto h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  );
+}

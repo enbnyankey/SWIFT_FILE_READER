@@ -1,0 +1,585 @@
+'use client';
+
+import { useState, useMemo, useEffect } from 'react';
+import { TrendingUp, CheckCircle, Clock, AlertCircle, Filter, X, Download, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import toast from 'react-hot-toast';
+import axios from 'axios';
+import { API_BASE_URL, withAuthConfig } from '../../lib/api';
+import { useDashboardDate } from '../components/DashboardDateContext';
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+const API_BASE = `${API_BASE_URL}/mx-reports`;
+
+const CURRENCY_OPTIONS = [
+  { value: 'all', label: 'All Currencies' },
+  { value: 'EUR', label: 'EUR' },
+  { value: 'USD', label: 'USD' },
+  { value: 'GBP', label: 'GBP' },
+  { value: 'KES', label: 'KES' },
+  { value: 'LRD', label: 'LRD' },
+];
+
+const STATUS_OPTIONS = [
+  { value: 'all', label: 'All Statuses' },
+  { value: 'printed', label: 'Printed' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'moved', label: 'Moved' },
+];
+
+// ---------------------------------------------------------------------------
+// Helper Functions
+// ---------------------------------------------------------------------------
+
+// Map API file to our format
+function mapApiFile(file) {
+  const status = file.is_printed === 'F' ? 'printed' : 'pending';
+
+  return {
+    id: String(file.mx_id),
+    name: file.file_name,
+    uploadedAt: new Date(file.created_at),
+    status,
+    referenceNumber: file.mx_id ? `MX-${file.mx_id}` : undefined,
+    currency: file.currency || null,
+    amount: file.amount || null,
+    senderAccount: file.debtor_account || null,
+    receiverAccount: file.creditor_account || null,
+    messageType: file.message_type || null,
+    printedAt: file.printed_at || null,
+  };
+}
+
+function parseAccountDisplay(accountValue) {
+  const raw = String(accountValue || '').trim();
+  if (!raw) {
+    return { name: 'Account Name Unavailable', number: 'N/A' };
+  }
+
+  const numberMatch = raw.match(/^\/?\d+/);
+  const number = numberMatch ? numberMatch[0] : 'N/A';
+  const name = raw.replace(/^\/?\d+\s*/, '').trim();
+
+  return {
+    name: name || raw,
+    number,
+  };
+}
+
+function formatAmount(value) {
+  const numeric = Number(String(value ?? '').replace(/,/g, ''));
+  if (!Number.isFinite(numeric)) {
+    return '0.00';
+  }
+
+  return numeric.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Component
+// ---------------------------------------------------------------------------
+export default function Home() {
+  const { mxDate: selectedDate } = useDashboardDate();
+
+  // State
+  const [stats, setStats] = useState({
+    total: 0,
+    printed: 0,
+    pending: 0,
+    failed: 0,
+    moved: 0,
+    successfulMoves: 0,
+    failedMoves: 0,
+  });
+
+  const [historicalStats, setHistoricalStats] = useState({
+    total: 0,
+    printed: 0,
+    pending: 0,
+    failed: 0,
+    moved: 0,
+    successfulMoves: 0,
+    failedMoves: 0,
+  });
+
+  const [dailyStats, setDailyStats] = useState({
+    printed: { total_printed: 0, unique_currencies: 0, total_amount: 0 },
+    pending: { total_pending: 0, unique_currencies: 0, total_amount: 0 },
+    failed: { total_failed: 0, unique_currencies: 0, total_amount: 0 },
+    moved: {
+      total_moved: 0,
+      successful_moves: 0,
+      failed_moves: 0,
+      total_size_bytes: 0,
+    },
+  });
+
+  const [tableData, setTableData] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [loadingFiles, setLoadingFiles] = useState(false);
+  const [activeTab, setActiveTab] = useState('printed');
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const [filters, setFilters] = useState({
+    status: 'all',
+    currency: 'all',
+    sender: 'All Senders',
+    receiver: 'All Receivers',
+  });
+
+  const recordsPerPage = 6;
+
+  // ---------------------------------------------------------------------------
+  // API Functions
+  // ---------------------------------------------------------------------------
+
+  // Fetch today's dashboard stats
+  const fetchDashboardStats = async () => {
+    try {
+      setLoadingFiles(true);
+      const response = await axios.get(`${API_BASE}/dashboard-stats`, withAuthConfig());
+      const data = response.data?.data;
+            console.log("hello", data);
+      setStats({
+        total: data?.totals?.total_files || 0,
+        printed: data?.daily_stats?.printed?.total_printed || 0,
+        pending: data?.daily_stats?.pending?.total_pending || 0,
+        failed: data?.daily_stats?.failed?.total_failed || 0,
+        moved: data?.daily_stats?.moved?.total_moved || 0,
+        successfulMoves: data?.daily_stats?.moved?.successful_moves || 0,
+        failedMoves: data?.daily_stats?.moved?.failed_moves || 0,
+      });
+
+      setDailyStats({
+        printed: data?.daily_stats?.printed || { total_printed: 0, unique_currencies: 0, total_amount: 0 },
+        pending: data?.daily_stats?.pending || { total_pending: 0, unique_currencies: 0, total_amount: 0 },
+        failed: data?.daily_stats?.failed || { total_failed: 0, unique_currencies: 0, total_amount: 0 },
+        moved: data?.daily_stats?.moved || { total_moved: 0, successful_moves: 0, failed_moves: 0, total_size_bytes: 0 },
+      });
+
+      const rawFiles = data?.daily_transactions?.todays_files || [];
+      setTableData(rawFiles.map(mapApiFile));
+      
+      // Update total to match actual file count
+      setStats(prev => ({ ...prev, total: rawFiles.length }));
+    } catch (error) {
+      console.error('Error fetching dashboard stats:', error);
+      toast.error('Failed to load dashboard statistics');
+    } finally {
+      setLoadingFiles(false);
+    }
+  };
+
+  // Fetch stats for a specific date
+  const fetchStatsByDate = async (date) => {
+    try {
+      setLoadingFiles(true);
+      const response = await axios.get(`${API_BASE}/stats-by-date`, withAuthConfig({ params: { date } }));
+      const data = response.data?.data;
+      
+      console.log('Stats by date response:', data);
+          
+      setHistoricalStats({
+        total: data?.stats?.total?.total_files || 0,
+        printed: data?.stats?.printed?.total_printed || 0,
+        pending: data?.stats?.pending?.total_pending || 0,
+        failed: data?.stats?.failed?.total_failed || 0,
+        moved: data?.stats?.moved?.total_moved || 0,
+        successfulMoves: data?.stats?.moved?.successful_moves || 0,
+        failedMoves: data?.stats?.moved?.failed_moves || 0,
+      });
+
+      setDailyStats({
+        total: data?.stats?.total?.total_files || 0,
+        printed: data?.stats?.printed || { total_printed: 0, unique_currencies: 0, total_amount: 0 },
+        pending: data?.stats?.pending || { total_pending: 0, unique_currencies: 0, total_amount: 0 },
+        failed: data?.stats?.failed || { total_failed: 0, unique_currencies: 0, total_amount: 0 },
+        moved: data?.stats?.moved || { total_moved: 0, successful_moves: 0, failed_moves: 0, total_size_bytes: 0 },
+      });
+
+      const rawFiles = data?.files || [];
+      setTableData(rawFiles.map(mapApiFile));
+      
+      // Update total to match actual file count
+      setHistoricalStats(prev => ({ ...prev, total: rawFiles.length }));
+    } catch (error) {
+      console.error('Error fetching stats by date:', error);
+      toast.error('Failed to fetch stats for selected date');
+    } finally {
+      setLoadingFiles(false);
+    }
+  };
+
+  // ---------------------------------------------------------------------------
+  // Effects
+  // ---------------------------------------------------------------------------
+
+  // Load initial data and set today's date
+  useEffect(() => {
+    fetchDashboardStats();
+  }, []);
+
+  // Handle date changes
+  useEffect(() => {
+    if (!selectedDate) {
+      setHistoricalStats({ total: 0, printed: 0, pending: 0, failed: 0, moved: 0, successfulMoves: 0, failedMoves: 0 });
+      return;
+    }
+
+    fetchStatsByDate(selectedDate);
+  }, [selectedDate]);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filters.status, filters.currency, filters.sender, filters.receiver, searchTerm]);
+
+  // ---------------------------------------------------------------------------
+  // Handlers
+  // ---------------------------------------------------------------------------
+
+  const setFilter = (key, value) => {
+    setFilters((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'printed':
+        return 'text-green-600 bg-green-50 dark:bg-green-900/20';
+      case 'pending':
+        return 'text-orange-600 bg-orange-50 dark:bg-orange-900/20';
+      case 'moved':
+        return 'text-blue-600 bg-blue-50 dark:bg-blue-900/20';
+      default:
+        return 'text-gray-600 bg-gray-50 dark:bg-gray-900/20';
+    }
+  };
+
+  // ---------------------------------------------------------------------------
+  // Filtering Logic
+  // ---------------------------------------------------------------------------
+
+  const filteredFiles = useMemo(() => {
+    return tableData.filter((file) => {
+      // Search term matching
+      const term = searchTerm.toLowerCase();
+      const matchesSearch =
+        file.referenceNumber?.toLowerCase().includes(term) ||
+        file.currency?.toLowerCase().includes(term) ||
+        file.senderAccount?.toLowerCase().includes(term) ||
+        file.receiverAccount?.toLowerCase().includes(term) ||
+        file.messageType?.toLowerCase().includes(term) ||
+        file.amount?.toString().includes(searchTerm);
+
+      // Filter matching
+      const matchesStatus = filters.status === 'all' || file.status === filters.status;
+      const matchesCurrency = filters.currency === 'all' || file.currency === filters.currency;
+      const matchesSender =
+        filters.sender === 'All Senders' || 
+        file.senderAccount?.toLowerCase().includes(filters.sender.toLowerCase());
+      const matchesReceiver =
+        filters.receiver === 'All Receivers' || 
+        file.receiverAccount?.toLowerCase().includes(filters.receiver.toLowerCase());
+
+      return matchesSearch && matchesStatus && matchesCurrency && matchesSender && matchesReceiver;
+    });
+  }, [tableData, searchTerm, filters]);
+
+  // Pagination
+  const totalPages = Math.ceil(filteredFiles.length / recordsPerPage);
+  const startIndex = (currentPage - 1) * recordsPerPage;
+  const paginatedFiles = filteredFiles.slice(startIndex, startIndex + recordsPerPage);
+
+  // ---------------------------------------------------------------------------
+  // Export Function
+  // ---------------------------------------------------------------------------
+
+  const handleExport = () => {
+    const headers = [
+      'ID',
+      'File Name',
+      'Message Type',
+      'Currency',
+      'Amount',
+      'Sender (Debtor)',
+      'Receiver (Creditor)',
+      'Status',
+      'Created At',
+      'Printed At',
+    ];
+
+    const rows = filteredFiles.map((f) => [
+      f.id,
+      f.name,
+      f.messageType || '',
+      f.currency || '',
+      f.amount || '',
+      f.senderAccount || '',
+      f.receiverAccount || '',
+      f.status,
+      new Date(f.uploadedAt).toISOString(),
+      f.printedAt || '',
+    ]);
+
+    const csvContent = [headers, ...rows].map((row) => row.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `mx-files-${new Date().toISOString()}.csv`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+  };
+
+  // ---------------------------------------------------------------------------
+  // Render
+  // ---------------------------------------------------------------------------
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 p-8">
+      <div className="max-w-7xlN mx-auto ">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          {/* <div className="mb-8">
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+              Outgoing MX Files
+            </h1>
+            <p className="text-gray-600 dark:text-gray-400">
+              Monitor and track message transfer delivery status
+            </p>
+          </div> */}
+        </div>
+
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          {/* Total files */}
+             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 border-l-4 border-blue-500">
+            <h3 className="text-gray-600 dark:text-gray-400 text-sm font-medium mb-2">
+              Totals MX Files
+            </h3>
+            <div className="flex items-baseline justify-between">
+              <p className="text-4xl font-bold text-gray-900 dark:text-white">
+                {selectedDate ? historicalStats.total : stats.total}
+              </p>
+              <span className="text-blue-600 dark:text-blue-400 text-sm font-medium flex items-center gap-1">
+            ↖ {selectedDate ? 'For Selected Date' : 'For Today'}
+              </span>
+            </div>
+          </div>
+          {/* Successfully Moved */}
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 border-l-4 border-green-500">
+            <h3 className="text-gray-600 dark:text-gray-400 text-sm font-medium mb-2">
+              Successfully Moved
+            </h3>
+            <div className="flex items-baseline justify-between">
+              <p className="text-4xl font-bold text-gray-900 dark:text-white">
+                {selectedDate ? historicalStats.moved : stats.moved}
+              </p>
+              <span className="text-green-600 dark:text-green-400 text-sm font-medium flex items-center gap-1">
+              ↗ {selectedDate ? 'For Selected Date' : 'For Today'}
+              </span>
+            </div>
+          </div>
+
+          {/* In Processing */}
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 border-l-4 border-orange-500">
+            <h3 className="text-gray-600 dark:text-gray-400 text-sm font-medium mb-2">
+              In Processing
+            </h3>
+            <div className="flex items-baseline justify-between">
+              <p className="text-4xl font-bold text-gray-900 dark:text-white">
+                {selectedDate ? historicalStats.pending : stats.pending}
+              </p>
+              <span className="text-orange-600 dark:text-orange-400 text-sm font-medium">
+               ● Waiting to print
+              </span>
+            </div>
+          </div>
+
+          {/* Failed Transfers */}
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 border-l-4 border-red-500">
+            <h3 className="text-gray-600 dark:text-gray-400 text-sm font-medium mb-2">
+              Failed Transfers
+            </h3>
+            <div className="flex items-baseline justify-between">
+              <p className="text-4xl font-bold text-gray-900 dark:text-white">
+                {selectedDate ? historicalStats.failed : stats.failed}
+              </p>
+              <span className="text-red-600 dark:text-red-400 text-sm font-medium">
+                ⚠ Requires attention
+              </span>
+            </div>
+          </div>
+        </div>
+        {/* Table Section */}
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+          {/* Top Bar with Search, Filters and Export */}
+          <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
+            {/* Search Bar */}
+            <div className="flex items-center gap-3 px-4 py-2 bg-gray-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600 flex-1 min-w-[250px]">
+              <Search className="h-5 w-5 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search by sender, receiver, currency, amount, message type..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full bg-transparent outline-none text-gray-700 dark:text-gray-300 placeholder-gray-500 dark:placeholder-gray-400"
+              />
+            </div>
+            <select
+              value={filters.status}
+              onChange={(e) => setFilter('status', e.target.value)}
+              className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 cursor-pointer whitespace-nowrap"
+            >
+              {STATUS_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+
+            {/* Export Button - Same height as search bar */}
+            <button
+              onClick={handleExport}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-900 text-white rounded-lg font-medium hover:bg-blue-800 transition-colors whitespace-nowrap"
+            >
+              <Download className="h-4 w-4" />
+              Export CSV
+            </button>
+          </div>
+
+          {/* Table */}
+          <div className="bg-white rounded-lg border border-gray-300 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
+                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                      FILE NAME
+                    </th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                      SENDER ACCOUNT
+                    </th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                      RECEIVER ACCOUNT
+                    </th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                      MESSAGE TYPE
+                    </th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                      AMOUNT
+                    </th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                      CURRENCY
+                    </th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                      TIMESTAMP
+                    </th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                      STATUS
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                  {paginatedFiles.length > 0 ? (
+                    paginatedFiles.map((file) => (
+                      <tr
+                        key={file.id}
+                        className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                      >
+                        <td className="px-6 py-4 text-sm font-medium text-gray-900 dark:text-gray-300">
+                          {file.name}
+                        </td>
+                        <td className="px-6 py-4 text-sm text-blue-700 dark:text-blue-300">
+                          {(() => {
+                            const account = parseAccountDisplay(file.senderAccount);
+                            return (
+                              <div>
+                                <p className="font-medium">{account.name}</p>
+                                <p className="text-xs text-blue-500 dark:text-blue-400">{account.number}</p>
+                              </div>
+                            );
+                          })()}
+                        </td>
+                        <td className="px-6 py-4 text-sm text-blue-700 dark:text-blue-300">
+                          {(() => {
+                            const account = parseAccountDisplay(file.receiverAccount);
+                            return (
+                              <div>
+                                <p className="font-medium">{account.name}</p>
+                                <p className="text-xs text-blue-500 dark:text-blue-400">{account.number}</p>
+                              </div>
+                            );
+                          })()}
+                        </td>
+                        <td className="px-6 py-4 text-sm font-medium text-orange-600 dark:text-orange-400">
+                          {file.messageType || 'N/A'}
+                        </td>
+                        <td className="px-6 py-4 text-sm font-semibold text-green-600 dark:text-green-400">
+                          {formatAmount(file.amount)}
+                        </td>
+                        <td className="px-6 py-4 text-sm text-gray-700 dark:text-gray-400">
+                          {file.currency || 'N/A'}
+                        </td>
+                        <td className="px-6 py-4 text-sm text-gray-700 dark:text-gray-400">
+                          {new Date(file.uploadedAt).toLocaleString()}
+                        </td>
+                        <td className="px-6 py-4 text-sm">
+                          <span
+                            className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(file.status)}`}
+                          >
+                            {file.status.toUpperCase()}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td
+                        colSpan="8"
+                        className="px-6 py-8 text-center text-gray-500 dark:text-gray-400"
+                      >
+                        No files found matching your search criteria
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination */}
+            <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between bg-white dark:bg-gray-800">
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                Showing {filteredFiles.length === 0 ? 0 : startIndex + 1} to{' '}
+                {Math.min(startIndex + recordsPerPage, filteredFiles.length)} of{' '}
+                {filteredFiles.length} entries
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                  className="p-2 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 disabled:opacity-50"
+                  disabled={currentPage === 1}
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <span className="text-sm text-gray-600 dark:text-gray-400">
+                  Page {currentPage} of {totalPages || 1}
+                </span>
+                <button
+                  onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                  className="p-2 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 disabled:opacity-50"
+                  disabled={currentPage === totalPages}
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+  </div>
+  );
+}

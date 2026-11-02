@@ -1,0 +1,188 @@
+// Styled A4 landscape PDF of the outgoing payments report, built with pdfkit (already a server dependency).
+import PDFDocument from 'pdfkit';
+
+const C = {
+    navy: '#000083', navyDeep: '#00005c', teal: '#14b8a6', ink: '#0f172a', text: '#334155', muted: '#64748b',
+    faint: '#94a3b8', line: '#e2e8f0', zebra: '#f8fafc', soft: '#eef1fb', mx: '#1d3fd8', mt: '#7c3aed',
+    green: '#10b981', greenText: '#047857', amber: '#f59e0b', amberText: '#b45309', red: '#ef4444',
+};
+const M = 36; // page margin
+const money = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const int = (n) => Number(n || 0).toLocaleString('en-US');
+const fmtDateTime = (iso) => new Date(iso).toISOString().replace('T', ' ').slice(0, 16);
+const fmtDay = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+// Fit text to a width, adding an ellipsis when it is too long.
+const fit = (doc, text, width) => {
+    let value = String(text ?? '');
+    if (doc.widthOfString(value) <= width) return value;
+    while (value.length > 1 && doc.widthOfString(`${value}…`) > width) value = value.slice(0, -1);
+    return `${value}…`;
+};
+
+const COLUMNS = [
+    { key: 'createdAt', label: 'Date / time', width: 76, map: (r) => fmtDateTime(r.createdAt) },
+    { key: 'system', label: 'Sys', width: 28 },
+    { key: 'messageType', label: 'Type', width: 52 },
+    { key: 'fileName', label: 'File name', width: 146 },
+    { key: 'reference', label: 'Reference', width: 102 },
+    { key: 'senderName', label: 'Sender', width: 104 },
+    { key: 'receiverName', label: 'Receiver', width: 104 },
+    { key: 'amount', label: 'Amount', width: 70, align: 'right', map: (r) => money(r.amount) },
+    { key: 'currency', label: 'Ccy', width: 32 },
+    { key: 'status', label: 'Status', width: 56 },
+];
+
+export const buildReportPdf = ({ meta, summary, rows }) =>
+    new Promise((resolve, reject) => {
+        const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: M, bufferPages: true, info: { Title: 'Outgoing Payments Report', Author: 'MX File Monitor' } });
+        const chunks = [];
+        doc.on('data', (c) => chunks.push(c));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
+
+        const W = doc.page.width;
+        const H = doc.page.height;
+        const contentW = W - M * 2;
+
+        // ── Header band ──
+        doc.rect(0, 0, W, 82).fill(C.navy);
+        doc.rect(0, 82, W, 3).fill(C.teal);
+        doc.roundedRect(M, 24, 34, 34, 6).lineWidth(1.2).stroke('#ffffff');
+        doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(11).text('MX', M, 36, { width: 34, align: 'center' });
+        doc.font('Helvetica-Bold').fontSize(19).fillColor('#ffffff').text('Outgoing Payments Report', M + 48, 24);
+        doc.font('Helvetica').fontSize(9.5).fillColor('#c7d2fe').text(`MX File Monitor  ·  ${meta.systemLabel}  ·  ${meta.statusLabel}`, M + 48, 48);
+        doc.font('Helvetica').fontSize(7.5).fillColor('#a5b4fc').text('REPORTING PERIOD', W - M - 220, 24, { width: 220, align: 'right' });
+        doc.font('Helvetica-Bold').fontSize(12).fillColor('#ffffff').text(`${fmtDay(meta.from)}  –  ${fmtDay(meta.to)}`, W - M - 220, 35, { width: 220, align: 'right' });
+        doc.font('Helvetica').fontSize(7.5).fillColor('#a5b4fc').text(`Generated ${fmtDateTime(meta.generatedAt)} UTC`, W - M - 220, 53, { width: 220, align: 'right' });
+
+        // ── KPI cards ──
+        const kpis = [
+            { label: 'Total files', value: int(summary.totalFiles), hint: `${meta.days} day${meta.days === 1 ? '' : 's'}`, color: C.navy },
+            { label: 'MX files', value: int(summary.mxFiles), hint: 'ISO 20022', color: C.mx },
+            { label: 'MT files', value: int(summary.mtFiles), hint: 'SWIFT FIN', color: C.mt },
+            { label: 'Printed', value: int(summary.printed), hint: `${summary.printRate}% print rate`, color: C.green },
+            { label: 'Pending print', value: int(summary.pending), hint: 'Awaiting printing', color: C.amber },
+            { label: 'Failed transfers', value: int(summary.failedTransfers), hint: summary.failedTransfers ? 'Needs attention' : 'All clear', color: C.red },
+        ];
+        const gap = 10;
+        const cardW = (contentW - gap * (kpis.length - 1)) / kpis.length;
+        const cardY = 104;
+        kpis.forEach((k, i) => {
+            const x = M + i * (cardW + gap);
+            doc.roundedRect(x, cardY, cardW, 66, 6).lineWidth(0.8).fillAndStroke('#ffffff', C.line);
+            doc.save().roundedRect(x, cardY, cardW, 66, 6).clip().rect(x, cardY, cardW, 3).fill(k.color).restore();
+            doc.font('Helvetica').fontSize(8).fillColor(C.muted).text(k.label, x + 12, cardY + 13, { width: cardW - 24 });
+            doc.font('Helvetica-Bold').fontSize(19).fillColor(C.ink).text(k.value, x + 12, cardY + 26, { width: cardW - 24 });
+            doc.font('Helvetica').fontSize(7.5).fillColor(k.color).text(k.hint, x + 12, cardY + 50, { width: cardW - 24 });
+        });
+
+        // ── Currency breakdown (full width) ──
+        let sectionY = cardY + 66 + 22;
+        doc.font('Helvetica-Bold').fontSize(11).fillColor(C.ink).text('By currency', M, sectionY);
+        doc.font('Helvetica').fontSize(7.5).fillColor(C.muted).text('File count, share of files and total value per currency', M + 72, sectionY + 2.5);
+        sectionY += 18;
+        const curCols = [
+            { label: 'CURRENCY', x: M + 10, width: 120, align: 'left' },
+            { label: 'FILES', x: M + 140, width: 90, align: 'right' },
+            { label: 'SHARE OF FILES', x: M + 250, width: 110, align: 'right' },
+            { label: 'TOTAL AMOUNT', x: M + contentW - 190, width: 180, align: 'right' },
+        ];
+        doc.rect(M, sectionY, contentW, 18).fill(C.navy);
+        doc.font('Helvetica-Bold').fontSize(7).fillColor('#ffffff');
+        curCols.forEach((col) => doc.text(col.label, col.x, sectionY + 6, { width: col.width, align: col.align, lineBreak: false }));
+        sectionY += 18;
+        if (!summary.byCurrency.length) {
+            doc.font('Helvetica').fontSize(8).fillColor(C.faint).text('No amounts in this period', M + 10, sectionY + 6);
+            sectionY += 20;
+        }
+        summary.byCurrency.forEach((c, i) => {
+            const rowY = sectionY + i * 17;
+            if (i % 2 === 1) doc.rect(M, rowY, contentW, 17).fill(C.zebra);
+            const share = summary.totalFiles ? Math.round((c.count / summary.totalFiles) * 1000) / 10 : 0;
+            doc.font('Helvetica-Bold').fontSize(8).fillColor(C.ink).text(c.currency, curCols[0].x, rowY + 5, { width: curCols[0].width, lineBreak: false });
+            doc.font('Helvetica').fontSize(8).fillColor(C.text).text(int(c.count), curCols[1].x, rowY + 5, { width: curCols[1].width, align: 'right', lineBreak: false });
+            doc.text(`${share}%`, curCols[2].x, rowY + 5, { width: curCols[2].width, align: 'right', lineBreak: false });
+            doc.font('Helvetica-Bold').fontSize(8).fillColor(C.ink).text(money(c.total), curCols[3].x, rowY + 5, { width: curCols[3].width, align: 'right', lineBreak: false });
+            doc.moveTo(M, rowY + 17).lineTo(M + contentW, rowY + 17).lineWidth(0.4).stroke(C.line);
+        });
+        sectionY += summary.byCurrency.length * 17;
+
+        // ── Files table ──
+        const rowH = 17;
+        const tableHeader = (y) => {
+            doc.rect(M, y, contentW, 18).fill(C.navy);
+            let x = M + 6;
+            doc.font('Helvetica-Bold').fontSize(7).fillColor('#ffffff');
+            COLUMNS.forEach((col) => {
+                doc.text(col.label.toUpperCase(), x, y + 6, { width: col.width - 6, align: col.align || 'left', lineBreak: false });
+                x += col.width;
+            });
+            return y + 18;
+        };
+
+        let y = sectionY + 22;
+        if (y + 80 > H - 48) {
+            doc.addPage();
+            y = 50;
+        }
+        doc.font('Helvetica-Bold').fontSize(11).fillColor(C.ink).text('File details', M, y);
+        doc.font('Helvetica').fontSize(7.5).fillColor(C.muted).text(`${int(rows.length)} file${rows.length === 1 ? '' : 's'} · newest first`, M + 70, y + 2.5);
+        y += 18;
+
+        if (!rows.length) {
+            doc.roundedRect(M, y, contentW, 60, 6).lineWidth(0.8).dash(3, { space: 3 }).stroke(C.line).undash();
+            doc.font('Helvetica').fontSize(9).fillColor(C.muted).text('No files match these filters for the selected period.', M, y + 25, { width: contentW, align: 'center' });
+        } else {
+            y = tableHeader(y);
+            rows.forEach((row, i) => {
+                if (y + rowH > H - 48) {
+                    doc.addPage();
+                    doc.rect(0, 0, W, 34).fill(C.navy);
+                    doc.font('Helvetica-Bold').fontSize(10).fillColor('#ffffff').text('Outgoing Payments Report', M, 12);
+                    doc.font('Helvetica').fontSize(8).fillColor('#c7d2fe').text(`${fmtDay(meta.from)} – ${fmtDay(meta.to)}  ·  ${meta.systemLabel}  ·  continued`, M, 13, { width: contentW, align: 'right' });
+                    y = tableHeader(50);
+                }
+                if (i % 2 === 1) doc.rect(M, y, contentW, rowH).fill(C.zebra);
+                let x = M + 6;
+                COLUMNS.forEach((col) => {
+                    const raw = col.map ? col.map(row) : row[col.key];
+                    if (col.key === 'status') {
+                        const printed = row.status === 'Printed';
+                        doc.circle(x + 3, y + rowH / 2, 2.4).fill(printed ? C.green : C.amber);
+                        doc.font('Helvetica-Bold').fontSize(7.5).fillColor(printed ? C.greenText : C.amberText).text(row.status, x + 9, y + 5.5, { lineBreak: false });
+                    } else {
+                        const bold = col.key === 'amount' || col.key === 'fileName';
+                        doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(7.5).fillColor(col.key === 'system' ? (row.system === 'MX' ? C.mx : C.mt) : bold ? C.ink : C.text);
+                        doc.text(fit(doc, raw, col.width - 8), x, y + 5.5, { width: col.width - 6, align: col.align || 'left', lineBreak: false });
+                    }
+                    x += col.width;
+                });
+                doc.moveTo(M, y + rowH).lineTo(M + contentW, y + rowH).lineWidth(0.4).stroke(C.line);
+                y += rowH;
+            });
+
+            // Totals by currency under the table
+            if (y + 22 > H - 48) {
+                doc.addPage();
+                y = 50;
+            }
+            const totals = summary.byCurrency.map((c) => `${c.currency} ${money(c.total)}`).join('   ·   ');
+            doc.rect(M, y + 4, contentW, 18).fill(C.soft);
+            doc.font('Helvetica-Bold').fontSize(7.5).fillColor(C.navy).text('TOTAL', M + 6, y + 10);
+            doc.font('Helvetica-Bold').fontSize(7.5).fillColor(C.ink).text(fit(doc, totals, contentW - 60), M + 50, y + 10, { width: contentW - 56, align: 'right', lineBreak: false });
+        }
+
+        // ── Footer on every page ──
+        const range = doc.bufferedPageRange();
+        for (let i = 0; i < range.count; i++) {
+            doc.switchToPage(range.start + i);
+            doc.page.margins.bottom = 0; // writing inside the bottom margin would otherwise add a new page
+            const fy = H - 30;
+            doc.moveTo(M, fy - 6).lineTo(W - M, fy - 6).lineWidth(0.5).stroke(C.line);
+            doc.font('Helvetica').fontSize(7).fillColor(C.faint).text('MX File Monitor  ·  Outgoing Payments Report  ·  Confidential', M, fy, { lineBreak: false });
+            doc.text(`Page ${i + 1} of ${range.count}`, W - M - 100, fy, { width: 100, align: 'right', lineBreak: false });
+        }
+
+        doc.end();
+    });

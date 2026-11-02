@@ -1,0 +1,17 @@
+'use client';
+
+import { Toaster } from 'react-hot-toast';
+
+// App-wide toast host. react-hot-toast's toast() calls render nothing without this.
+export default function AppToaster() {
+  return (
+    <Toaster
+      position="top-right"
+      gutter={10}
+      toastOptions={{
+        duration: 5000,
+        style: { fontSize: '14px', borderRadius: '12px' },
+      }}
+    />
+  );
+}

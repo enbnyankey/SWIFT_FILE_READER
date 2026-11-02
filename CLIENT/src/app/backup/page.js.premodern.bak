@@ -1,0 +1,278 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import axios from 'axios';
+import { Cloud, HardDrive, Calendar, Download, Upload, Clock, CheckCircle, AlertCircle, RefreshCw, Settings, Filter } from 'lucide-react';
+import BackupHistoryTable from '../components/BackupHistoryTable';
+import { API_BASE_URL, withAuthConfig } from '../../lib/api';
+import { useDashboardDate } from '../components/DashboardDateContext';
+
+const MX_API_BASE = `${API_BASE_URL}/mx-reports`;
+const MT_API_BASE = `${API_BASE_URL}/mtFileTransfer`;
+
+export default function BackupPage() {
+  const [activeTab, setActiveTab] = useState('mx'); // 'mx' or 'mt'
+  const { backupDate: viewDate } = useDashboardDate();
+  const [isBackingUp, setIsBackingUp] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [backupFiles, setBackupFiles] = useState([]);
+  const [mtBackupFiles, setMtBackupFiles] = useState([]);
+  const [backupStats, setBackupStats] = useState({
+    totalBackupFiles: 0,
+    uniqueTransfers: 0,
+    latestBackup: null,
+  });
+  const [mtBackupStats, setMtBackupStats] = useState({
+    totalBackupFiles: 0,
+    uniqueTransfers: 0,
+    latestBackup: null,
+  });
+  const [loading, setLoading] = useState(true);
+
+  // Initialize with today's date on mount and fetch data
+  useEffect(() => {
+    const today = new Date().toISOString().split('T')[0];
+    
+    const fetchBackupData = async () => {
+      try {
+        setLoading(true);
+        
+        // Fetch MX backup data for today
+        const mxResponse = await axios.get(`${MX_API_BASE}/stats-by-date`, withAuthConfig({ params: { date: today } }));
+        const mxData = mxResponse.data?.data;
+        const mxBackups = mxData?.daily_transactions?.backup_files || [];
+        const uniqueMxTransfers = new Set(mxBackups.map(f => f.transfer_reference)).size;
+        setBackupFiles(mxBackups);
+        setBackupStats({
+          totalBackupFiles: mxBackups.length,
+          uniqueTransfers: uniqueMxTransfers,
+          latestBackup: mxBackups.length > 0 ? mxBackups[0].created_at : null,
+        });
+
+        // Fetch MT backup data for today using stats-by-date
+        const mtResponse = await axios.get(`${MT_API_BASE}/stats-by-date`, withAuthConfig({ params: { date: today } }));
+        const mtData = mtResponse.data?.data;
+        const mtBackups = mtData?.daily_transactions?.backup_files || [];
+        const uniqueMtTransfers = new Set(mtBackups.map(f => f.transfer_reference).filter(Boolean)).size;
+        setMtBackupFiles(mtBackups);
+        setMtBackupStats({
+          totalBackupFiles: mtBackups.length,
+          uniqueTransfers: uniqueMtTransfers,
+          latestBackup: mtBackups.length > 0 ? mtBackups[0].created_at : null,
+        });
+      } catch (error) {
+        console.error('Error fetching backup data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBackupData();
+  }, []);
+
+  // Fetch MX backup data by date
+  const fetchMXBackupByDate = async (date) => {
+    try {
+      setLoading(true);
+      const response = await axios.get(`${MX_API_BASE}/stats-by-date`, withAuthConfig({ params: { date } }));
+      const data = response.data?.data;
+
+      const backups = data?.daily_transactions?.backup_files || [];
+      setBackupFiles(backups);
+      
+      // Calculate backup stats from files
+      const uniqueTransfers = new Set(backups.map(f => f.transfer_reference)).size;
+      setBackupStats({
+        totalBackupFiles: backups.length,
+        uniqueTransfers: uniqueTransfers,
+        latestBackup: backups.length > 0 ? backups[0].created_at : null,
+      });
+    } catch (error) {
+      console.error('Error fetching MX backup data by date:', error);
+      setBackupFiles([]);
+      setBackupStats({
+        totalBackupFiles: 0,
+        uniqueTransfers: 0,
+        latestBackup: null,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fetch MT backup data by date
+const fetchMTBackupByDate = async (date) => {
+  try {
+    setLoading(true);
+    
+    const mtResponse = await axios.get(`${MT_API_BASE}/stats-by-date`, withAuthConfig({ params: { date } }));
+    const mtData = mtResponse.data?.data;
+    const backupFiles = mtData?.daily_transactions?.backup_files || [];
+
+    const uniqueTransfers = new Set(backupFiles.map(f => f.transfer_reference).filter(Boolean)).size;
+    setMtBackupFiles(backupFiles);
+    setMtBackupStats({
+      totalBackupFiles: backupFiles.length,
+      uniqueTransfers: uniqueTransfers,
+      latestBackup: backupFiles.length > 0 ? backupFiles[0].created_at : null,
+    });
+  } catch (error) {
+    console.error('[fetchMTBackupByDate] Error:', error);
+    setMtBackupFiles([]);
+    setMtBackupStats({ totalBackupFiles: 0, uniqueTransfers: 0, latestBackup: null });
+  } finally {
+    setLoading(false);
+  }
+};
+
+// Fetch diagnostic backup data
+const fetchDiagnosticBackupData = async (date) => {
+  try {
+    const response = await axios.get(`${MT_API_BASE}/diagnostic-backup-data`, withAuthConfig({ params: { date } }));
+    setDiagnosticData(response.data);
+  } catch (error) {
+    console.error('[fetchDiagnosticBackupData] Error:', error);
+  }
+};
+
+  // Handle date change
+  useEffect(() => {
+    if (!viewDate) {
+      return;
+    }
+    if (activeTab === 'mx') {
+      fetchMXBackupByDate(viewDate);
+    } else {
+      fetchMTBackupByDate(viewDate);
+    }
+  }, [viewDate, activeTab]);
+
+
+ 
+  // Filter backups based on status
+  const currentBackupFiles = activeTab === 'mx' ? backupFiles : mtBackupFiles;
+  const currentBackupStats = activeTab === 'mx' ? backupStats : mtBackupStats;
+  const filteredBackups = statusFilter === 'all' 
+    ? currentBackupFiles
+    : statusFilter === 'printed'
+    ? currentBackupFiles.filter(b => b.is_printed === 'F')
+    : currentBackupFiles.filter(b => b.is_printed === 'T');
+
+  const printedCount = currentBackupFiles.filter(b => b.is_printed === 'F').length;
+  const pendingCount = currentBackupFiles.filter(b => b.is_printed === 'T').length;
+
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 pt-4 px-8">
+      {/* Header */}
+      <div className='flex items-center justify-end pb-2'>
+
+      <div className="flex items-center gap-4">
+        <button
+          onClick={() => setActiveTab(activeTab === 'mx' ? 'mt' : 'mx')}
+          className='px-4 py-2 rounded-md bg-[#000083] hover:bg-blue-700 transition-colors'>
+          <span className="flex items-center gap-1 text-white text-sm dark:text-gray-300 dark:hover:text-white">
+            View {activeTab === 'mx' ? 'MT' : 'MX'} data
+            </span>
+        </button>
+      </div>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1  md:grid-cols-3 gap-6 mb-6">
+        {/* Total Backups */}
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/20 rounded-lg flex items-center justify-center">
+              <Cloud className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+            </div>
+            <CheckCircle className="h-5 w-5 text-green-500" />
+          </div>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">TOTAL BACKUPS</p>
+          <p className="text-3xl font-bold text-gray-900 dark:text-white">
+            {currentBackupStats.totalBackupFiles}
+          </p>
+        </div>
+
+        {/* Last Backup */}
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="w-10 h-10 bg-green-100 dark:bg-green-900/20 rounded-lg flex items-center justify-center">
+              <Clock className="h-5 w-5 text-green-600 dark:text-green-400" />
+            </div>
+            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+          </div>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">LAST BACKUP</p>
+          <p className="text-xl font-bold text-gray-900 dark:text-white">
+            {currentBackupStats.latestBackup 
+              ? new Date(currentBackupStats.latestBackup).toLocaleDateString()
+              : 'N/A'}
+          </p>
+        </div>
+
+        {/* Backup Status */}
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900/20 rounded-lg flex items-center justify-center">
+              <HardDrive className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+            </div>
+          </div>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">BACKUP FILES</p>
+          <p className="text-2xl font-bold text-gray-900 dark:text-white">
+            {currentBackupFiles.length}
+          </p>
+        </div>
+      </div>
+
+      {/* Backup History */}
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-1">
+              Backup History
+            </h2>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Complete log of all backup operations
+            </p>
+          </div>
+          <button className="flex items-center gap-2 px-4 py-2 bg-[#000083] hover:bg-blue-700 text-white rounded-lg text-sm font-medium">
+            <Download className="h-4 w-4" />
+            Export Report
+          </button>
+        </div>
+
+        {/* Filter Dropdowns */}
+        <div className="flex items-center gap-4 mb-6 pb-4 border-b border-gray-200 dark:border-gray-700">
+          <Filter className="h-4 w-4 text-gray-500" />
+          <div className="flex items-center gap-2">
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Status:</label>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="all">All Statuses</option>
+              <option value="printed">Printed</option>
+              <option value="pending">Pending</option>
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Type:</label>
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="all">All Types</option>
+              <option value="Manual">Manual</option>
+              <option value="Scheduled">Scheduled</option>
+            </select>
+          </div>
+        </div>
+
+        <BackupHistoryTable statusFilter={statusFilter} typeFilter={typeFilter} backupFiles={currentBackupFiles} loading={loading} />
+      </div>
+    </div>
+  );
+}

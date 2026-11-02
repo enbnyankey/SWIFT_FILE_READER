@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Saa:DataPDU xmlns:Saa="urn:swift:saa:xsd:saa.2.0" xmlns:Sw="urn:swift:snl:ns.Sw" xmlns:SwInt="urn:swift:snl:ns.SwInt" xmlns:SwGbl="urn:swift:snl:ns.SwGbl" xmlns:SwSec="urn:swift:snl:ns.SwSec">
+  <Saa:Header>
+    <Saa:Revision>2.0.14</Saa:Revision>
+    <Saa:Message>
+      <Saa:SenderReference>GNERLRLMXXX009$1746100000003</Saa:SenderReference>
+      <Saa:MessageIdentifier>pacs.009.001.08</Saa:MessageIdentifier>
+      <Saa:Format>MX</Saa:Format>
+      <Saa:SubFormat>Input</Saa:SubFormat>
+      <Saa:Sender>
+        <Saa:DN>ou=xxx,o=gnerlrlm,o=swift</Saa:DN>
+        <Saa:FullName>
+          <Saa:X1>GNERLRLMXXX</Saa:X1>
+          <Saa:X2>xxx</Saa:X2>
+        </Saa:FullName>
+      </Saa:Sender>
+      <Saa:Receiver>
+        <Saa:DN>ou=xxx,o=ghibgb2l,o=swift</Saa:DN>
+        <Saa:FullName>
+          <Saa:X1>GHIBGB2LXXX</Saa:X1>
+          <Saa:X2>xxx</Saa:X2>
+        </Saa:FullName>
+      </Saa:Receiver>
+      <Saa:InterfaceInfo>
+        <Saa:MessageCreator>Messenger</Saa:MessageCreator>
+        <Saa:MessageContext>Live</Saa:MessageContext>
+        <Saa:MessageNature>Financial</Saa:MessageNature>
+        <Saa:Sumid>GENERATED_SUMID_IF_NEEDED</Saa:Sumid>
+      </Saa:InterfaceInfo>
+      <Saa:NetworkInfo>
+        <Saa:Priority>Normal</Saa:Priority>
+        <Saa:IsPossibleDuplicate>false</Saa:IsPossibleDuplicate>
+        <Saa:Service>swift.finplus!pf</Saa:Service>
+        <Saa:SWIFTNetNetworkInfo>
+          <Saa:RequestType>pacs.009.001.08</Saa:RequestType>
+          <Saa:RequestSubtype>swift.cbprplus.02</Saa:RequestSubtype>
+          <Saa:Reference>a1b2c3d4-e5f6-7890-1234-567890abcdef3</Saa:Reference>
+          <Saa:IsPossibleDuplicateResponse>false</Saa:IsPossibleDuplicateResponse>
+        </Saa:SWIFTNetNetworkInfo>
+      </Saa:NetworkInfo>
+      <Saa:ExpiryDateTime>20250505120000</Saa:ExpiryDateTime>
+    </Saa:Message>
+  </Saa:Header>
+  <Saa:Body>
+    <AppHdr xmlns="urn:iso:std:iso:20022:tech:xsd:head.001.001.02">
+      <Fr>
+        <FIId>
+          <FinInstnId>
+            <BICFI>GNERLRLMXXX</BICFI>
+          </FinInstnId>
+        </FIId>
+      </Fr>
+      <To>
+        <FIId>
+          <FinInstnId>
+            <BICFI>GHIBGB2LXXX</BICFI>
+          </FinInstnId>
+        </FIId>
+      </To>
+      <BizMsgIdr>pacs009_COVERPAY240824ABC_1746100000003</BizMsgIdr>
+      <MsgDefIdr>pacs.009.001.08</MsgDefIdr>
+      <BizSvc>swift.cbprplus.02</BizSvc>
+      <CreDt>2025-05-03T12:00:00.003Z</CreDt>
+    </AppHdr>
+    <Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.009.001.08">
+      <FIToFICdtTrf>
+        <GrpHdr>
+          <MsgId>pacs009_COVERPAY240824ABC_1746100000003</MsgId>
+          <CreDtTm>2025-05-03T12:00:00.003Z</CreDtTm>
+          <NbOfTxs>1</NbOfTxs>
+          <SttlmInf>
+            <SttlmMtd>INDA</SttlmMtd>
+          </SttlmInf>
+        </GrpHdr>
+        <CdtTrfTxInf>
+          <PmtId>
+            <InstrId>COVERPAY240824ABC</InstrId>
+            <EndToEndId>COVERPAY240824ABC</EndToEndId>
+            <TxId>COVERPAY240824ABC</TxId>
+          </PmtId>
+          <!-- PrvsInstgId omitted as :21: was missing -->
+          <IntrBkSttlmAmt Ccy="USD">123456.78</IntrBkSttlmAmt>
+          <IntrBkSttlmDt>2024-08-24</IntrBkSttlmDt>
+          <InstgAgt>
+            <FinInstnId>
+              <BICFI>GNERLRLMXXX</BICFI> <!-- BIC from :52A: -->
+            </FinInstnId>
+          </InstgAgt>
+          <InstdAgt>
+            <FinInstnId>
+              <!-- Fallback to Block 2 Receiver as :53: was missing -->
+              <BICFI>GHIBGB2LXXX</BICFI>
+            </FinInstnId>
+          </InstdAgt>
+          <!-- IntrmyAgt1 omitted as :54: was missing -->
+          <CdtrAgt>
+            <FinInstnId>
+              <BICFI>IRVTUS3NXXX</BICFI> <!-- BIC from :58A: -->
+            </FinInstnId>
+          </CdtrAgt>
+          <InstrForNxtAgt>
+            <InstrInf>/REC/SETTLEMENT FOR INV 9988</InstrInf>
+          </InstrForNxtAgt>
+        </CdtTrfTxInf>
+      </FIToFICdtTrf>
+    </Document>
+  </Saa:Body>
+</Saa:DataPDU>

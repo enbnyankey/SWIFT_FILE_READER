@@ -1,0 +1,454 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast as notify } from "react-toastify";
+import { AlertCircle, CalendarDays, ClipboardList, FileSpreadsheet, FileText, RefreshCw, Search } from "lucide-react";
+import { API_BASE_URL, authFetch } from "../../lib/api";
+import { ReportDocumentSkeleton } from "../components/Skeletons";
+import { Button, CARD, EmptyState, Page, Pagination, SelectInput, StatusPill, TABLE, TONES, Tag } from "../components/ui";
+
+const PAGE_SIZE = 25;
+const SYSTEMS = [
+  { key: "all", label: "MX & MT" },
+  { key: "mx", label: "MX only" },
+  { key: "mt", label: "MT only" },
+];
+
+const isoDay = (date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const shiftDays = (days) => {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return isoDay(d);
+};
+const PRESETS = [
+  { label: "Today", range: () => [isoDay(new Date()), isoDay(new Date())] },
+  { label: "Last 7 days", range: () => [shiftDays(-6), isoDay(new Date())] },
+  { label: "Last 30 days", range: () => [shiftDays(-29), isoDay(new Date())] },
+  {
+    label: "This month",
+    range: () => {
+      const now = new Date();
+      return [isoDay(new Date(now.getFullYear(), now.getMonth(), 1)), isoDay(now)];
+    },
+  },
+];
+
+const money = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const int = (n) => Number(n || 0).toLocaleString();
+const longDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
+
+const KPI_STYLE = [
+  { key: "totalFiles", label: "Total files", tone: "navy" },
+  { key: "mxFiles", label: "MX files", tone: "info" },
+  { key: "mtFiles", label: "MT files", tone: "violet" },
+  { key: "printed", label: "Printed", tone: "success" },
+  { key: "pending", label: "Pending print", tone: "pending" },
+  { key: "failedTransfers", label: "Failed transfers", tone: "failed" },
+];
+
+export default function ReportsPage() {
+  const [filters, setFilters] = useState(() => {
+    const [from, to] = PRESETS[1].range();
+    return { system: "all", status: "all", from, to };
+  });
+  const [report, setReport] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [exporting, setExporting] = useState(null);
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+
+  const query = useMemo(() => new URLSearchParams(filters).toString(), [filters]);
+
+  const generate = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await authFetch(`${API_BASE_URL}/reports/data?${query}`);
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.errorMessage || response.statusText);
+      setReport(body.data);
+      setPage(1);
+    } catch (err) {
+      setError(err.message || "Couldn't build the report");
+      setReport(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [query]);
+
+  // Build once on first visit with the default "Last 7 days".
+  useEffect(() => {
+    generate();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const exportReport = async (format) => {
+    setExporting(format);
+    try {
+      const response = await authFetch(`${API_BASE_URL}/reports/export?format=${format}&${query}`);
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.errorMessage || response.statusText);
+      }
+      const blob = await response.blob();
+      const disposition = response.headers.get("Content-Disposition") || "";
+      const name = /filename="?([^"]+)"?/.exec(disposition)?.[1] || `outgoing-payments-report.${format}`;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      notify.success(`${format === "pdf" ? "PDF" : "Excel"} report downloaded: ${name}`);
+    } catch (err) {
+      notify.error(`Couldn't export the ${format === "pdf" ? "PDF" : "Excel"} report: ${err.message}`, { autoClose: 9000 });
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const update = (patch) => setFilters((current) => ({ ...current, ...patch }));
+  const activePreset = PRESETS.find((p) => {
+    const [from, to] = p.range();
+    return from === filters.from && to === filters.to;
+  })?.label;
+
+  const rows = report?.rows || [];
+  const filteredRows = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return rows;
+    return rows.filter((row) =>
+      [row.fileName, row.reference, row.senderName, row.receiverName, row.currency, row.messageType, String(row.amount)]
+        .some((value) => String(value || "").toLowerCase().includes(term)),
+    );
+  }, [rows, search]);
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+  const pageRows = filteredRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const summary = report?.summary;
+  const meta = report?.meta;
+
+  return (
+    <Page>
+      {/* ─────────── Filters ─────────── */}
+      <section className={`dash-rise ${CARD} p-5`}>
+        <div className="flex flex-wrap items-end gap-4">
+          <div>
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">System</p>
+            <div className="inline-flex rounded-md border border-slate-200 bg-white p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)]" role="tablist" aria-label="System">
+              {SYSTEMS.map((system) => {
+                const active = filters.system === system.key;
+                const color = system.key === "mt" ? TONES.violet.main : system.key === "mx" ? TONES.info.main : TONES.navy.main;
+                return (
+                  <button
+                    key={system.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => update({ system: system.key })}
+                    className={`h-8 rounded-md px-3 text-xs font-semibold transition-all ${active ? "text-white shadow-sm" : "text-slate-600 hover:bg-slate-50"}`}
+                    style={active ? { backgroundColor: color } : undefined}
+                  >
+                    {system.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Period</p>
+            <div className="flex flex-wrap items-center gap-2">
+              {["from", "to"].map((field) => (
+                <label key={field} className="flex h-10 items-center gap-2 rounded-md border border-slate-200 bg-white px-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition focus-within:border-[#000083] focus-within:ring-4 focus-within:ring-[#000083]/10 hover:border-slate-300">
+                  <span className="text-xs font-medium text-slate-400">{field === "from" ? "From" : "To"}</span>
+                  <input
+                    type="date"
+                    value={filters[field]}
+                    max={field === "from" ? filters.to : isoDay(new Date())}
+                    min={field === "to" ? filters.from : undefined}
+                    onChange={(event) => update({ [field]: event.target.value })}
+                    className="bg-transparent text-sm font-medium text-slate-800 outline-none"
+                  />
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="w-44">
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Status</p>
+            <SelectInput value={filters.status} onChange={(event) => update({ status: event.target.value })} aria-label="Status">
+              <option value="all">All statuses</option>
+              <option value="printed">Printed</option>
+              <option value="pending">Pending</option>
+            </SelectInput>
+          </div>
+
+          <Button variant="primary" icon={loading ? undefined : RefreshCw} onClick={generate} disabled={loading} className="ml-auto">
+            {loading ? (
+              <>
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                Building…
+              </>
+            ) : (
+              "Generate report"
+            )}
+          </Button>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+          <span className="mr-1 text-xs font-medium text-slate-500">Quick ranges:</span>
+          {PRESETS.map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => {
+                const [from, to] = preset.range();
+                update({ from, to });
+              }}
+              className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                activePreset === preset.label ? "border-[#000083] bg-[#eef1fb] text-[#000083]" : "border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50"
+              }`}
+            >
+              {preset.label}
+            </button>
+          ))}
+          <div className="ml-auto flex flex-wrap gap-2">
+            <Button icon={FileText} onClick={() => exportReport("pdf")} disabled={!report || loading || exporting !== null} className="text-[#b91c1c]">
+              {exporting === "pdf" ? "Preparing PDF…" : "Export PDF"}
+            </Button>
+            <Button icon={FileSpreadsheet} onClick={() => exportReport("xlsx")} disabled={!report || loading || exporting !== null} className="text-[#047857]">
+              {exporting === "xlsx" ? "Preparing Excel…" : "Export Excel"}
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* ─────────── Report document ─────────── */}
+      {loading ? (
+        <ReportDocumentSkeleton />
+      ) : error ? (
+        <section className={`${CARD}`}>
+          <EmptyState icon={AlertCircle} title="Couldn't build the report" text={error}>
+            <Button variant="primary" icon={RefreshCw} onClick={generate}>Try again</Button>
+          </EmptyState>
+        </section>
+      ) : report ? (
+        <article className={`dash-rise overflow-hidden ${CARD}`} style={{ animationDelay: "60ms" }}>
+          {/* Document header */}
+          <header className="relative overflow-hidden bg-linear-to-r from-[#000083] via-[#00006f] to-[#00005c] px-6 py-6 text-white sm:px-8">
+            <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-white/5" />
+            <div className="pointer-events-none absolute right-24 top-10 h-40 w-40 rounded-full bg-[#14b8a6]/10" />
+            <div className="relative flex flex-wrap items-start justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-white/30 bg-white/10">
+                  <ClipboardList className="h-5 w-5" />
+                </span>
+                <div>
+                  <h2 className="text-xl font-semibold tracking-tight">Outgoing Payments Report</h2>
+                  <p className="mt-0.5 text-sm text-indigo-200">
+                    MX File Monitor · {meta.systemLabel} · {meta.statusLabel}
+                  </p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-300">Reporting period</p>
+                <p className="mt-0.5 flex items-center justify-end gap-1.5 text-base font-semibold">
+                  <CalendarDays className="h-4 w-4 text-indigo-300" />
+                  {longDay(meta.from)} – {longDay(meta.to)}
+                </p>
+                <p className="mt-0.5 text-xs text-indigo-300">Generated {new Date(meta.generatedAt).toLocaleString()}</p>
+              </div>
+            </div>
+          </header>
+          <div className="h-[3px] bg-[#14b8a6]" />
+
+          <div className="space-y-6 p-5 sm:p-8">
+            {/* KPI strip */}
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+              {KPI_STYLE.map((kpi) => {
+                const colors = TONES[kpi.tone];
+                const hint =
+                  kpi.key === "printed" ? `${summary.printRate}% print rate`
+                  : kpi.key === "totalFiles" ? `${meta.days} day${meta.days === 1 ? "" : "s"}`
+                  : kpi.key === "failedTransfers" ? (summary.failedTransfers ? "Needs attention" : "All clear")
+                  : null;
+                return (
+                  <div key={kpi.key} className="relative overflow-hidden rounded-lg border border-slate-200/80 bg-white p-4">
+                    <span className="absolute inset-x-0 top-0 h-[3px]" style={{ backgroundColor: colors.main }} />
+                    <p className="text-xs font-medium text-slate-500">{kpi.label}</p>
+                    <p className="mt-1.5 text-2xl font-semibold tabular-nums text-slate-900">{int(summary[kpi.key])}</p>
+                    {hint ? <p className="mt-1 text-[11px] font-medium" style={{ color: colors.main }}>{hint}</p> : null}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Two compact tables: by currency | by status */}
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <div className="overflow-hidden rounded-lg border border-slate-200/80">
+                <div className="px-5 pb-3 pt-4">
+                  <h3 className="text-[15px] font-semibold text-slate-900">By currency</h3>
+                  <p className="text-xs text-slate-500">Files and total value per currency</p>
+                </div>
+                {summary.byCurrency.length ? (
+                  <table className={TABLE.table}>
+                    <thead>
+                      <tr className={TABLE.headRow}>
+                        <th className={TABLE.th}>Currency</th>
+                        <th className={`${TABLE.th} text-right`}>Files</th>
+                        <th className={`${TABLE.th} text-right`}>Share</th>
+                        <th className={`${TABLE.th} text-right`}>Total amount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {summary.byCurrency.map((c) => (
+                        <tr key={c.currency} className={TABLE.row}>
+                          <td className={TABLE.td}><Tag>{c.currency}</Tag></td>
+                          <td className={`${TABLE.td} text-right tabular-nums`}>{int(c.count)}</td>
+                          <td className={`${TABLE.td} text-right tabular-nums text-slate-500`}>
+                            {summary.totalFiles ? Math.round((c.count / summary.totalFiles) * 1000) / 10 : 0}%
+                          </td>
+                          <td className={`${TABLE.td} text-right font-semibold tabular-nums text-slate-900`}>{money(c.total)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <EmptyState title="No amounts in this period" />
+                )}
+              </div>
+
+              <div className="overflow-hidden rounded-lg border border-slate-200/80">
+                <div className="px-5 pb-3 pt-4">
+                  <h3 className="text-[15px] font-semibold text-slate-900">By status</h3>
+                  <p className="text-xs text-slate-500">Where the files stand</p>
+                </div>
+                <table className={TABLE.table}>
+                  <thead>
+                    <tr className={TABLE.headRow}>
+                      <th className={TABLE.th}>Status</th>
+                      <th className={`${TABLE.th} text-right`}>Files</th>
+                      <th className={`${TABLE.th} text-right`}>Share</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[
+                      { label: "Printed", value: summary.printed, color: TONES.success.main, share: true },
+                      { label: "Pending print", value: summary.pending, color: TONES.pending.main, share: true },
+                      { label: "Failed transfers", value: summary.failedTransfers, color: TONES.failed.main, share: false },
+                    ].map((row) => (
+                      <tr key={row.label} className={TABLE.row}>
+                        <td className={TABLE.td}>
+                          <span className="inline-flex items-center gap-2 font-medium text-slate-800">
+                            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: row.color }} />
+                            {row.label}
+                          </span>
+                        </td>
+                        <td className={`${TABLE.td} text-right tabular-nums`}>{int(row.value)}</td>
+                        <td className={`${TABLE.td} text-right tabular-nums text-slate-500`}>
+                          {row.share ? `${summary.totalFiles ? Math.round((row.value / summary.totalFiles) * 1000) / 10 : 0}%` : "—"}
+                        </td>
+                      </tr>
+                    ))}
+                    <tr className="bg-[#eef1fb]">
+                      <td className={`${TABLE.td} font-semibold text-[#000083]`}>Total files</td>
+                      <td className={`${TABLE.td} text-right font-semibold tabular-nums text-[#000083]`}>{int(summary.totalFiles)}</td>
+                      <td className={`${TABLE.td} text-right font-semibold tabular-nums text-[#000083]`}>100%</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Files */}
+            <div className="overflow-hidden rounded-lg border border-slate-200/80">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+                <div>
+                  <h3 className="text-[15px] font-semibold text-slate-900">File details</h3>
+                  <p className="text-xs text-slate-500">
+                    {int(filteredRows.length)} {filteredRows.length === 1 ? "file" : "files"}
+                    {search ? " match your search" : ""} · newest first · exports include every file
+                  </p>
+                </div>
+                <label className="flex h-9 w-full items-center gap-2 rounded-md border border-slate-200 bg-slate-50/60 px-3 transition focus-within:border-[#000083] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#000083]/10 sm:w-72">
+                  <Search className="h-4 w-4 text-slate-400" />
+                  <input
+                    value={search}
+                    onChange={(event) => {
+                      setSearch(event.target.value);
+                      setPage(1);
+                    }}
+                    placeholder="Search this report…"
+                    className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400"
+                  />
+                </label>
+              </div>
+              {pageRows.length ? (
+                <div className={TABLE.wrap}>
+                  <table className={TABLE.table}>
+                    <thead>
+                      <tr className={TABLE.headRow}>
+                        <th className={TABLE.th}>Date / time</th>
+                        <th className={TABLE.th}>System</th>
+                        <th className={TABLE.th}>Type</th>
+                        <th className={TABLE.th}>File name</th>
+                        <th className={TABLE.th}>Reference</th>
+                        <th className={TABLE.th}>Sender</th>
+                        <th className={TABLE.th}>Receiver</th>
+                        <th className={`${TABLE.th} text-right`}>Amount</th>
+                        <th className={TABLE.th}>Ccy</th>
+                        <th className={TABLE.th}>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pageRows.map((row, index) => (
+                        <tr key={`${row.system}-${row.id}-${index}`} className={TABLE.row}>
+                          <td className={`${TABLE.td} whitespace-nowrap text-slate-500`}>{new Date(row.createdAt).toLocaleString()}</td>
+                          <td className={TABLE.td}><Tag tone={row.system === "MX" ? "info" : "violet"}>{row.system}</Tag></td>
+                          <td className={`${TABLE.td} whitespace-nowrap`}>{row.messageType}</td>
+                          <td className={`${TABLE.td} max-w-[240px]`}><p className="truncate font-medium text-slate-900" title={row.fileName}>{row.fileName}</p></td>
+                          <td className={`${TABLE.td} font-[ui-monospace,Consolas,monospace] text-xs text-slate-500`}>{row.reference}</td>
+                          <td className={`${TABLE.td} max-w-[180px]`}><p className="truncate" title={row.senderName}>{row.senderName}</p></td>
+                          <td className={`${TABLE.td} max-w-[180px]`}><p className="truncate" title={row.receiverName}>{row.receiverName}</p></td>
+                          <td className={`${TABLE.td} text-right font-semibold tabular-nums text-slate-900`}>{money(row.amount)}</td>
+                          <td className={TABLE.td}><Tag>{row.currency}</Tag></td>
+                          <td className={TABLE.td}><StatusPill status={row.status} /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <EmptyState
+                  icon={Search}
+                  title={rows.length ? "No files match your search" : "No files in this period"}
+                  text={rows.length ? "Try a different search term." : "Try a wider date range or a different system."}
+                />
+              )}
+              {filteredRows.length > PAGE_SIZE ? (
+                <Pagination
+                  page={page}
+                  totalPages={totalPages}
+                  from={(page - 1) * PAGE_SIZE + 1}
+                  to={Math.min(page * PAGE_SIZE, filteredRows.length)}
+                  total={int(filteredRows.length)}
+                  onPrev={() => setPage((p) => Math.max(1, p - 1))}
+                  onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  prevDisabled={page === 1}
+                  nextDisabled={page >= totalPages}
+                />
+              ) : null}
+            </div>
+
+            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-slate-200 pt-4 text-[11px] text-slate-400">
+              <span>MX File Monitor · Outgoing Payments Report · Confidential</span>
+              <span>Totals: {summary.byCurrency.map((c) => `${c.currency} ${money(c.total)}`).join("  ·  ") || "—"}</span>
+            </footer>
+          </div>
+        </article>
+      ) : null}
+    </Page>
+  );
+}

@@ -1,0 +1,148 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
+import { API_BASE_URL, authFetch } from '../../lib/api';
+import { ChartSkeleton } from './Skeletons';
+
+export default function FileStatusChart({ data: propData, total: propTotal, files, systemType = 'mx' }) {
+  const [data, setData] = useState([]);
+  const [total, setTotal] = useState(propTotal || 0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        // If propData is provided, transform it and use it
+        if (propData && typeof propData === 'object') {
+          const transformedData = Object.entries(propData).map(([key, value]) => ({
+            name: key.charAt(0).toUpperCase() + key.slice(1),
+            value: value,
+            color: getColorForStatus(key),
+          }));
+          setData(transformedData);
+          setTotal(propTotal || 0);
+          setLoading(false);
+          return;
+        }
+
+        // Otherwise, fetch from API
+        const endpoint = systemType === 'mx' 
+          ? `${API_BASE_URL}/mx-reports/printing-currency`
+          : `${API_BASE_URL}/mtFileTransfer/printing-by-currency`;
+        
+        const response = await authFetch(endpoint);
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        
+        const result = await response.json();
+        console.log('Currency data received:', result);
+        
+        // Transform API data for the pie chart
+        const chartData = result.data.map((item) => ({
+          name: item.currency,
+          value: item.total,
+          color: getColorForCurrency(item.currency),
+        }));
+        
+        const totalFiles = result.data.reduce((sum, item) => sum + item.total, 0);
+        
+        setData(chartData);
+        setTotal(totalFiles);
+        setLoading(false);
+      } catch (err) {
+        console.error('Error fetching currency data:', err);
+        setError(err.message);
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [systemType, propData, propTotal]);
+
+  const getColorForStatus = (status) => {
+    const colors = {
+      'processed': '#10b981',
+      'printed': '#6366f1',
+      'failed': '#ef4444',
+      'pending': '#f59e0b',
+      'other': '#f59e0b',
+    };
+    return colors[status] || '#6366f1';
+  };
+
+  const getColorForCurrency = (currency) => {
+    const colors = {
+      // 'EUR': '#6366f1',
+      // 'USD': '#10b981',
+      // 'GBP': '#ef4444',
+      // 'JPY': '#f59e0b',
+      // 'CHF': '#8b5cf6',
+      // 'CAD': '#ec4899',
+      // 'AUD': '#14b8a6',
+      // 'NZD': '#f97316',
+      'EUR': '#1d4ed8',  // Deep Blued
+'USD': '#047857',  // Emerald Green
+'GBP': '#b91c1c',  // Dark Red
+'KES': '#c2410c',  // Burnt Orange
+'LRD': '#5f5f8d9',  // Royal Purple
+'CAD': '#be185d',  // Raspberry
+'AUD': '#0f766e',  // Teal
+'NZD': '#7c2d12',  // Brown
+    };
+    return colors[currency] || '#6366f1';
+  };
+
+  if (loading) return <ChartSkeleton height={200} />;
+  if (error) return <div className="h-[200px] flex items-center justify-center text-red-500">Error: {error}</div>;
+  if (!data.length) return <div className="h-[200px] flex items-center justify-center">No data available</div>;
+
+  return (
+    <div>
+      <div className="relative">
+        <ResponsiveContainer width="100%" height={200}>
+          <PieChart>
+            <Pie
+              data={data}
+              cx="50%"
+              cy="50%"
+              innerRadius={60}
+              outerRadius={80}
+              paddingAngle={2}
+              dataKey="value"
+              strokeWidth={0}
+            >
+              {data.map((entry, index) => (
+                <Cell key={`cell-${index}`} fill={entry.color} />
+              ))}
+            </Pie>
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+          <p className="text-3xl font-bold text-gray-900 dark:text-white">
+            {total.toLocaleString()}
+          </p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">TOTAL FILES</p>
+        </div>
+      </div>
+
+      {/* Legend */}
+      <div className="grid grid-cols-5 gap-3 mt-6">
+        {data.map((item) => (
+          <div key={item.name} className="flex items-center gap-2">
+            <div 
+              className="w-3 h-3 rounded-full" 
+              style={{ backgroundColor: item.color }}
+            />
+            <div className="flex-1">
+              <p className="text-xs text-gray-600 dark:text-gray-400">{item.name}</p>
+              <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                {item.value} files
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

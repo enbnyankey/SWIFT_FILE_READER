@@ -1,0 +1,469 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { Search, Download, ChevronLeft, ChevronRight, ArrowRightLeft } from "lucide-react";
+import { TableSkeleton } from "../components/Skeletons";
+import {
+  AccountCell, Button, DateBadge, isPastDate, EmptyState, MetricCard, Page, PageIntro, Pagination, Panel,
+  SearchInput, SelectInput, StatusPill, TABLE, Tag, Toolbar,
+} from "../components/ui";
+import { API_BASE_URL, authFetch } from "../../lib/api";
+import { useDashboardDate } from '../components/DashboardDateContext';
+
+export default function OutgoingMTFiles() {
+  const { mtDate: viewDate } = useDashboardDate();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [senderFilter, setSenderFilter] = useState("All Senders");
+  const [receiverFilter, setReceiverFilter] = useState("All Receivers");
+  const [currencyFilter, setCurrencyFilter] = useState("All Currencies");
+  const [statusFilter, setStatusFilter] = useState("All Statuses");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [activeTab, setActiveTab] = useState("printed");
+  const [ stats, setStats] = useState({
+    totalFiles:{ count: 0, status: "Loading..." },
+    successfullyMoved: { count: 0, status: "Loading..." },
+    inProcessing: { count: "0", status: "Loading..." },
+    failedTransfers: { count: "0", status: "Loading..." },
+  });
+  const [historicalStats, setHistoricalStats] = useState({
+    totalFiles:{ count: 0, status: "Loading..." },
+    successfullyMoved: { count: 0, status: "Loading..." },
+    inProcessing: { count: "0", status: "Loading..." },
+    failedTransfers: { count: "0", status: "Loading..." },
+  });
+  const [tableData, setTableData] = useState([]);
+  const [dailyStats, setDailyStats] = useState({
+    printed: { total_printed: 0, unique_currencies: 0, total_amount: 0 },
+    pending: { total_pending: 0, unique_currencies: 0, total_amount: 0 },
+    failed: { total_failed: 0, unique_currencies: 0, total_amount: 0 },
+    moved: {
+      total_moved: 0,
+      successful_moves: 0,
+      failed_moves: 0,
+      total_size_bytes: 0,
+    },
+  });
+  const [loading, setLoading] = useState(true);
+  const [files, setFiles] = useState([]);
+  const recordsPerPage = 6;
+
+  const parseAccountDisplay = (accountValue) => {
+    const raw = String(accountValue || "").trim();
+    if (!raw) {
+      return { name: "Account Name Unavailable", number: "N/A" };
+    }
+
+    const numberMatch = raw.match(/^\/?\d+/);
+    const number = numberMatch ? numberMatch[0] : "N/A";
+    const name = raw.replace(/^\/?\d+\s*/, "").trim();
+
+    return {
+      name: name || raw,
+      number,
+    };
+  };
+
+  const formatAmount = (value) => {
+    const numeric = Number(String(value ?? "").replace(/,/g, ""));
+    if (!Number.isFinite(numeric)) {
+      return "0.00";
+    }
+
+    return numeric.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  };
+
+  // Fetch stats for a specific date
+  const fetchStatsByDate = async (date) => {
+    try {
+      setLoading(true);
+      const response = await authFetch(`${API_BASE_URL}/mtFileTransfer/stats-by-date?date=${date}`);
+      if (!response.ok) {
+        throw new Error(`API returned status: ${response.status}`);
+      }
+      const data = await response.json();
+      const statsData = data.data?.stats;
+
+      setHistoricalStats({
+        totalFiles: {
+          count: statsData?.total?.total_files || 0,
+          status: 'For Selected Date',
+        },
+        successfullyMoved: {
+          count: statsData?.moved?.successful_moves || 0,
+          status: 'For Selected Date',
+        },
+        inProcessing: {
+          count: String(statsData?.pending?.total_pending || 0),
+          status: 'Waiting to print',
+        },
+        failedTransfers: {
+          count: String(statsData?.moved?.failed_moves || 0),
+          status: 'Requires attention',
+        },
+      });
+
+      const rawFiles = data.data?.files || [];
+      const formattedFiles = rawFiles.map((file) => {
+        const cleanCustomerName = (name) => {
+          if (!name) return "N/A";
+          return name.replace(/[\r\n]+/g, " ").trim();
+        };
+
+        return {
+          id: file.mt_id || Math.random(),
+          name: file.file_name || "Unknown",
+          receiverAccount: cleanCustomerName(file.beneficiary_customer),
+          sender: cleanCustomerName(file.ordering_customer),
+          amount: file.amount ? parseFloat(file.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00",
+          currency: file.currency || "N/A",
+          timestamp: file.created_at ? new Date(file.created_at).toLocaleString() : "N/A",
+          status: file.is_printed === "T" ? "PENDING" : file.is_printed === "F" ? "DELIVERED" : "UNKNOWN",
+          messageType: file.message_type || "Unknown",
+        };
+      });
+
+      setTableData(formattedFiles);
+    } catch (error) {
+      console.error('Error fetching MT stats by date:', error);
+      setTableData([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fetch dashboard stats and today's files from API
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        // Fetch dashboard stats
+        const statsResponse = await authFetch(
+          `${API_BASE_URL}/mtFileTransfer/dashboard-stats`,
+        );
+        if (!statsResponse.ok) {
+          throw new Error(`Stats API returned status: ${statsResponse.status}`);
+        }
+        const statsData = await statsResponse.json();
+        console.log("📊 Dashboard data received:", statsData);
+        
+        // Map API response to stats format
+        setStats({
+            totalFiles: {
+              count: statsData.data?.daily_stats?.total?.total_files || 0,
+              status: "In For Today",
+            },
+          successfullyMoved: {
+            count: statsData.data?.daily_stats?.moved?.successful_moves || 0,
+            status: " For Today",
+          },
+          inProcessing: {
+            count: String(statsData.data?.daily_stats?.pending?.total_pending|| 0),
+            status: "Waiting to print",
+          },
+          failedTransfers: {
+            count: String(statsData.data?.daily_stats?.moved?.failed_moves || 0),
+            status: "Requires attention",
+          },
+        });
+        console.log("✓ Stats set:", statsData.data?.daily_stats);
+        // Set daily stats for tabs
+        setDailyStats(statsData.data?.daily_stats || {});
+
+        // Fetch today's files from dedicated endpoint
+        console.log("📄 Fetching today's files from dedicated endpoint...");
+        const filesResponse = await authFetch(
+          `${API_BASE_URL}/mtFileTransfer/todays-files`
+        );
+        
+        if (!filesResponse.ok) {
+          throw new Error(`Files API returned status: ${filesResponse.status}`);
+        }
+        
+        const filesData = await filesResponse.json();
+        console.log("📊 Today's files data received:", filesData);
+
+        // Get files from the response
+        const todaysFiles = filesData.data?.daily_transactions?.todays_files || [];
+        
+        console.log("📄 todaysFiles length:", todaysFiles.length);
+        console.log("📄 todaysFiles sample:", todaysFiles.length > 0 ? todaysFiles[0] : "No files");
+        
+        if (!todaysFiles || todaysFiles.length === 0) {
+          console.warn("⚠️ No files found in response");
+        }
+        
+        const formattedFiles = todaysFiles.map((file) => {
+          // Clean customer names by removing newlines and extra whitespace
+          const cleanCustomerName = (name) => {
+            if (!name) return "N/A";
+            return name.replace(/[\r\n]+/g, " ").trim();
+          };
+
+          const formatted = {
+            id: file.mt_id || Math.random(),
+            name: file.file_name || "Unknown",
+            receiverAccount: cleanCustomerName(file.beneficiary_customer),
+            sender: cleanCustomerName(file.ordering_customer),
+            amount: file.amount ? parseFloat(file.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00",
+            currency: file.currency || "N/A",
+            timestamp: file.created_at ? new Date(file.created_at).toLocaleString() : "N/A",
+            status: file.is_printed === "T" ? "PENDING" : file.is_printed === "F" ? "DELIVERED" : "UNKNOWN",
+            messageType: file.message_type || "Unknown",
+          };
+          console.log("✓ Formatted file:", formatted);
+          return formatted;
+        });
+
+        console.log("✓ Total formatted files:", formattedFiles.length);
+        setFiles(formattedFiles);
+      } catch (error) {
+        console.error("❌ Error fetching data:", error.message);
+        console.error("Full error:", error);
+        setFiles([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchDashboardData();
+    
+  }, []);
+
+  // Handle date changes
+  useEffect(() => {
+    if (!viewDate) {
+      setHistoricalStats({
+        totalFiles:{ count: 0, status: "Loading..." },
+        successfullyMoved: { count: 0, status: "Loading..." },
+        inProcessing: { count: "0", status: "Loading..." },
+        failedTransfers: { count: "0", status: "Loading..." },
+      });
+      
+      return;
+    }
+
+    fetchStatsByDate(viewDate);
+  }, [viewDate]);
+  
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, senderFilter, receiverFilter, currencyFilter, statusFilter]);
+  
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case "DELIVERED":
+        return "text-green-600 bg-green-50";
+      case "PENDING":
+        return "text-orange-600 bg-orange-50";
+      case "FAILED":
+        return "text-red-600 bg-red-50";
+      default:
+        return "text-gray-600 bg-gray-50";
+    }
+  };
+
+  // Use correct data source based on whether date is selected
+  const dataSource = viewDate ? tableData : files;
+
+  // Filter files based on search term and filters
+  const filteredFiles = dataSource.filter((file) => {
+    // Search term filter
+    const searchLower = searchTerm.toLowerCase();
+    const matchesSearch = 
+      !searchTerm || 
+      (file.name && file.name.toLowerCase().includes(searchLower)) ||
+      (file.receiverAccount && file.receiverAccount.toLowerCase().includes(searchLower)) ||
+      (file.sender && file.sender.toLowerCase().includes(searchLower)) ||
+      (file.currency && file.currency.toLowerCase().includes(searchLower));
+
+    // Sender filter (not applicable in this data, keeping for future)
+    const matchesSender = senderFilter === "All Senders" || file.sender === senderFilter;
+
+    // Receiver filter
+    const matchesReceiver = receiverFilter === "All Receivers" || file.receiverAccount === receiverFilter;
+
+    // Currency filter
+    const matchesCurrency = currencyFilter === "All Currencies" || file.currency === currencyFilter;
+
+    // Status filter
+    const matchesStatus = statusFilter === "All Statuses" || file.status === statusFilter;
+
+    return matchesSearch && matchesSender && matchesReceiver && matchesCurrency && matchesStatus;
+  });
+  console.log("hello", tableData);
+  console.log("hi", files);
+  console.log("🔍 Search Input:", searchTerm);
+  console.log("📊 Data Source:", viewDate ? "tableData" : "files");
+  console.log("📈 Data Source Length:", dataSource.length);
+  console.log("📈 Actual files array:", files.length);
+  console.log("📈 Actual tableData array:", tableData.length);
+  console.log("🎯 Filtered Files:", filteredFiles.length);
+  console.log("📋 Sample Data:", dataSource.length > 0 ? dataSource[0] : "No data");
+  console.log("📋 All Filters:", { searchTerm, senderFilter, receiverFilter, currencyFilter, statusFilter });
+
+  // Export to CSV
+  const exportToCSV = () => {
+    if (filteredFiles.length === 0) {
+      alert("No data to export");
+      return;
+    }
+
+    // Create CSV header
+    const headers = ["File Name", "Receiver Account", "Sender", "Amount", "Currency", "Timestamp", "Status", "Message Type"];
+    
+    // Create CSV rows using filtered data
+    const rows = filteredFiles.map((file) => [
+      file.name,
+      file.receiverAccount,
+      file.sender,
+      file.amount,
+      file.currency,
+      file.timestamp,
+      file.status,
+      file.messageType,
+    ]);
+
+    // Combine headers and rows
+    const csvContent = [
+      headers.join(","),
+      ...rows.map((row) => row.map((cell) => `"${cell}"`).join(",")),
+    ].join("\n");
+
+    // Create blob and download
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    
+    link.setAttribute("href", url);
+    link.setAttribute("download", `mt-files-${new Date().toISOString().split("T")[0]}.csv`);
+    link.style.visibility = "hidden";
+    
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Pagination
+  const totalPages = Math.ceil(filteredFiles.length / recordsPerPage);
+  const startIndex = (currentPage - 1) * recordsPerPage;
+  const paginatedFiles = filteredFiles.slice(startIndex, startIndex + recordsPerPage);
+
+  const view = viewDate ? historicalStats : stats;
+  const pastDate = isPastDate(viewDate);
+  const sourceCount = (viewDate ? tableData : files).length;
+
+  return (
+    <Page>
+      <PageIntro
+        eyebrow="MT · SWIFT FIN"
+        title="Outgoing MT files"
+        description="Follow every MT file transfer and its delivery status."
+        actions={<DateBadge isSelectedDate={pastDate} />}
+      />
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard label="Total MT files" value={view.totalFiles.count} tone="navy" hint={pastDate ? 'For the selected date' : 'For today'} delay="40ms" />
+        <MetricCard label="Successfully moved" value={view.successfullyMoved.count} tone="success" hint={pastDate ? 'For the selected date' : 'For today'} delay="90ms" />
+        <MetricCard label="In processing" value={view.inProcessing.count} tone="pending" hint="Waiting to print" delay="140ms" />
+        <MetricCard label="Failed transfers" value={view.failedTransfers.count} tone="failed" hint={Number(view.failedTransfers.count) > 0 ? 'Requires attention' : 'All clear'} delay="190ms" />
+      </div>
+
+      <Panel
+        title="MT files"
+        subtitle={`${filteredFiles.length.toLocaleString()} ${filteredFiles.length === 1 ? 'file' : 'files'}${searchTerm || statusFilter !== 'All Statuses' ? ' match your filters' : ''}`}
+        icon={ArrowRightLeft}
+        tone="violet"
+        delay="240ms"
+        actions={
+          <Button variant="primary" icon={Download} onClick={exportToCSV}>
+            Export CSV
+          </Button>
+        }
+      >
+        <Toolbar>
+          <SearchInput
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search by sender, receiver, currency, amount, message type…"
+          />
+          <SelectInput value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-44">
+            <option>All Statuses</option>
+            <option>DELIVERED</option>
+            <option>PENDING</option>
+            <option>FAILED</option>
+          </SelectInput>
+        </Toolbar>
+
+        {loading && sourceCount === 0 ? (
+          <TableSkeleton rows={6} columns={8} />
+        ) : (
+          <div className={TABLE.wrap}>
+            <table className={TABLE.table}>
+              <thead>
+                <tr className={TABLE.headRow}>
+                  <th className={TABLE.th}>File name</th>
+                  <th className={TABLE.th}>Receiver account</th>
+                  <th className={TABLE.th}>Sender account</th>
+                  <th className={TABLE.th}>Message type</th>
+                  <th className={`${TABLE.th} text-right`}>Amount</th>
+                  <th className={TABLE.th}>Currency</th>
+                  <th className={TABLE.th}>Timestamp</th>
+                  <th className={TABLE.th}>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginatedFiles.length > 0 ? (
+                  paginatedFiles.map((file) => {
+                    const receiver = parseAccountDisplay(file.receiverAccount);
+                    const sender = parseAccountDisplay(file.sender);
+                    return (
+                      <tr key={file.id} className={TABLE.row}>
+                        <td className={`${TABLE.td} max-w-[260px]`}>
+                          <p className="truncate font-medium text-slate-900" title={file.name}>{file.name}</p>
+                        </td>
+                        <td className={TABLE.td}><AccountCell name={receiver.name} number={receiver.number} /></td>
+                        <td className={TABLE.td}><AccountCell name={sender.name} number={sender.number} /></td>
+                        <td className={TABLE.td}>{file.messageType ? <Tag tone="violet">{file.messageType}</Tag> : <span className="text-slate-400">N/A</span>}</td>
+                        <td className={`${TABLE.td} text-right font-semibold tabular-nums text-slate-900`}>{formatAmount(file.amount)}</td>
+                        <td className={TABLE.td}>{file.currency ? <Tag>{file.currency}</Tag> : <span className="text-slate-400">N/A</span>}</td>
+                        <td className={`${TABLE.td} whitespace-nowrap text-slate-500`}>{file.timestamp}</td>
+                        <td className={TABLE.td}><StatusPill status={file.status} /></td>
+                      </tr>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td colSpan="8">
+                      <EmptyState
+                        icon={Search}
+                        title={sourceCount === 0 ? 'No MT files for this date' : 'No files match your search'}
+                        text={sourceCount === 0 ? 'Files will appear here as they are transferred.' : 'Try a different search term or status.'}
+                      />
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          from={filteredFiles.length === 0 ? 0 : startIndex + 1}
+          to={Math.min(startIndex + recordsPerPage, filteredFiles.length)}
+          total={filteredFiles.length}
+          onPrev={() => setCurrentPage(Math.max(1, currentPage - 1))}
+          onNext={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+          prevDisabled={currentPage === 1}
+          nextDisabled={currentPage >= totalPages}
+        />
+      </Panel>
+    </Page>
+  );
+}

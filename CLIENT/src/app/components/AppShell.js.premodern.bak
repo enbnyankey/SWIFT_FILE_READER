@@ -1,0 +1,74 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import Navbar from './navbar';
+import Sidebar from './Sidebar';
+import { DashboardDateContext } from './DashboardDateContext';
+import { getAuthToken } from '../../lib/api';
+import { AppShellSkeleton } from './Skeletons';
+
+export default function AppShell({ children }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [isAuthChecked, setIsAuthChecked] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [mxDate, setMxDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [mtDate, setMtDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [activityDate, setActivityDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [backupDate, setBackupDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const isPublicRoute = pathname === '/landing' || pathname === '/signup' || pathname === '/login' || pathname === '/forgot-password' || pathname === '/reset-password' || pathname === '/xauth/complete';
+  useEffect(() => {
+    const token = getAuthToken();
+    const isAuthenticated = Boolean(token);
+
+    setIsAuthorized(isAuthenticated);
+
+    if (!isAuthenticated && !isPublicRoute) {
+      router.replace('/login');
+    }
+
+    if (isAuthenticated && (pathname === '/login' || pathname === '/signup' || pathname === '/forgot-password' || pathname === '/reset-password')) {
+      router.replace('/');
+    }
+
+    setIsAuthChecked(true);
+  }, [isPublicRoute, pathname, router]);
+
+  if (isPublicRoute) {
+    return <main>{children}</main>;
+  }
+
+  // Show the app frame with shimmering placeholders instead of a blank screen
+  // while the session is checked (or while redirecting to /login).
+  if (!isAuthorized || !isAuthChecked) {
+    return <AppShellSkeleton />;
+  }
+
+  return (
+    <DashboardDateContext.Provider
+      value={{
+        selectedDate,
+        setSelectedDate,
+        mxDate,
+        setMxDate,
+        mtDate,
+        setMtDate,
+        activityDate,
+        setActivityDate,
+        backupDate,
+        setBackupDate,
+      }}
+    >
+      <div className="flex min-h-screen">
+        <Sidebar />
+        <div className="flex-1 ml-64">
+          <Navbar />
+          <main>{children}</main>
+        </div>
+      </div>
+    </DashboardDateContext.Provider>
+  );
+}

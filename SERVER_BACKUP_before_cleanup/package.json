@@ -1,0 +1,37 @@
+{
+  "name": "swiftportalbackend",
+  "version": "1.0.0",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "nodemon src/server.js",
+    "dev": "nodemon src/server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@marsaud/smb2": "^0.18.0",
+    "chokidar": "^4.0.3",
+    "cors": "^2.8.5",
+    "cron-parser": "^5.1.1",
+    "crypto": "^1.0.1",
+    "dotenv": "^16.5.0",
+    "express": "^5.1.0",
+    "ipp": "^1.1.0",
+    "jsonwebtoken": "^9.0.3",
+    "mime": "^4.1.0",
+    "node-cron": "^3.0.3",
+    "nodemailer": "^6.10.1",
+    "nodemon": "^3.1.10",
+    "pdfkit": "^0.17.2",
+    "pg": "^8.15.6",
+    "react-hot-toast": "^2.5.2",
+    "socket.io": "^4.8.1",
+    "ssh2": "^1.16.0",
+    "xml2js": "^0.6.2",
+    "xmlbuilder": "^15.1.1"
+  }
+}

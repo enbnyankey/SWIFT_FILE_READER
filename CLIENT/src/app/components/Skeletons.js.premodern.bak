@@ -1,0 +1,193 @@
+// Loading placeholders that mirror the real layout, so the page doesn't jump when data arrives.
+
+export function Skeleton({ className = '', style }) {
+  return <div aria-hidden="true" className={`skeleton ${className}`} style={style} />;
+}
+
+// ─────────── Shell (sidebar + top bar) ───────────
+
+function SidebarSkeleton() {
+  return (
+    <div className="fixed left-0 top-0 flex h-screen w-64 flex-col border-r border-gray-200 bg-white">
+      <div className="flex items-center gap-3 p-6">
+        <Skeleton className="h-8 w-8 rounded-lg" />
+        <Skeleton className="h-4 w-32 rounded-md" />
+      </div>
+      <div className="flex-1 space-y-1 px-4">
+        {[0, 1, 2, 3, 4, 5].map((item) => (
+          <div key={item} className={`flex items-center gap-3 rounded-lg px-4 py-3 ${item === 0 ? 'bg-blue-50/70' : ''}`}>
+            <Skeleton className="h-5 w-5 rounded-md" />
+            <Skeleton className="h-3.5 rounded-md" style={{ width: `${[64, 120, 116, 56, 52, 48][item]}px` }} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TopBarSkeleton() {
+  return (
+    <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur-md">
+      <div className="flex items-center justify-between gap-4 px-6 py-4">
+        <div>
+          <Skeleton className="h-5 w-40 rounded-md" />
+          <Skeleton className="mt-2 h-3.5 w-64 rounded-md" />
+        </div>
+        <div className="flex items-center gap-3">
+          <Skeleton className="hidden h-3 w-24 rounded-md md:block" />
+          <Skeleton className="hidden h-9 w-36 rounded-lg md:block" />
+          <Skeleton className="h-11 w-11 rounded-full" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Full app frame shown while the session is being checked right after login.
+export function AppShellSkeleton() {
+  return (
+    <div className="flex min-h-screen" role="status" aria-live="polite">
+      <span className="sr-only">Loading your workspace…</span>
+      <SidebarSkeleton />
+      <div className="ml-64 flex-1">
+        <TopBarSkeleton />
+        <DashboardSkeleton />
+      </div>
+    </div>
+  );
+}
+
+// ─────────── Dashboard (Overview page) ───────────
+
+const STAT_ACCENTS = ['#94a3b8', '#10b981', '#f59e0b', '#ef4444'];
+
+function StatCardSkeleton({ accent }) {
+  return (
+    <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+      <div className="absolute inset-x-0 top-0 h-0.5" style={{ background: `linear-gradient(90deg, ${accent}55, transparent)` }} />
+      <div className="mb-4 flex items-start justify-between">
+        <div className="flex-1">
+          <Skeleton className="h-3 w-24 rounded-md" />
+          <Skeleton className="mt-3 h-8 w-20 rounded-lg" />
+        </div>
+        <Skeleton className="h-10 w-10 rounded-xl" />
+      </div>
+      <Skeleton className="h-3 w-32 rounded-md" />
+    </div>
+  );
+}
+
+const ROW_TINTS = ['bg-teal-50/60 border-teal-100/70', 'bg-emerald-50/60 border-emerald-100/70', 'bg-amber-50/60 border-amber-100/70', 'bg-red-50/60 border-red-100/70'];
+
+function SystemPanelSkeleton({ headerClass }) {
+  return (
+    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <div className={`px-6 py-4 ${headerClass}`}>
+        <div className="flex items-center gap-3">
+          <div className="skeleton-on-dark h-10 w-10 rounded-lg" />
+          <div className="space-y-2">
+            <div className="skeleton-on-dark h-4 w-44 rounded-md" />
+            <div className="skeleton-on-dark h-3 w-32 rounded-md" />
+          </div>
+        </div>
+      </div>
+      <div className="p-6">
+        <div className="mb-6 space-y-3">
+          {ROW_TINTS.map((tint, index) => (
+            <div key={tint} className={`flex items-center justify-between rounded-lg border p-3 ${tint}`}>
+              <Skeleton className="h-3.5 rounded-md" style={{ width: `${[104, 80, 64, 52][index]}px` }} />
+              <Skeleton className="h-6 w-12 rounded-md" />
+            </div>
+          ))}
+        </div>
+        <Skeleton className="mb-4 h-4 w-32 rounded-md" />
+        <ChartSkeleton height={200} />
+      </div>
+    </div>
+  );
+}
+
+export function DashboardSkeleton() {
+  return (
+    <div className="min-h-screen bg-slate-50 px-3" role="status" aria-live="polite">
+      <span className="sr-only">Loading dashboard…</span>
+      <div className="mx-auto max-w-[1600px] py-4">
+        <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-4">
+          {STAT_ACCENTS.map((accent) => (
+            <StatCardSkeleton key={accent} accent={accent} />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <SystemPanelSkeleton headerClass="bg-gradient-to-r from-blue-700/90 to-blue-900/90" />
+          <SystemPanelSkeleton headerClass="bg-gradient-to-r from-purple-700/90 to-purple-900/90" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─────────── Reusable pieces ───────────
+
+// An area-chart shaped placeholder: grid lines, a soft wave, and axis labels.
+export function ChartSkeleton({ height = 240 }) {
+  return (
+    <div className="relative w-full overflow-hidden rounded-lg" style={{ height }} role="status" aria-label="Loading chart">
+      <div className="absolute inset-0 flex flex-col justify-between py-2 pl-10 pr-2">
+        {[0, 1, 2, 3, 4].map((line) => (
+          <div key={line} className="border-t border-dashed border-slate-200" />
+        ))}
+      </div>
+      <div className="absolute bottom-7 left-1 top-1 flex flex-col justify-between">
+        {[0, 1, 2, 3].map((tick) => (
+          <Skeleton key={tick} className="h-2.5 w-6 rounded" />
+        ))}
+      </div>
+      <svg className="absolute bottom-7 left-10 right-2 top-4 h-[calc(100%-2.75rem)] w-[calc(100%-3rem)]" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="skeleton-area" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#cbd5e1" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#cbd5e1" stopOpacity="0.05" />
+          </linearGradient>
+        </defs>
+        <path className="skeleton-wave" d="M0 70 C 40 40, 70 80, 110 50 S 180 20, 220 45 S 280 60, 300 30 L 300 100 L 0 100 Z" fill="url(#skeleton-area)" />
+        <path className="skeleton-wave" d="M0 70 C 40 40, 70 80, 110 50 S 180 20, 220 45 S 280 60, 300 30" fill="none" stroke="#cbd5e1" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <div className="absolute bottom-1 left-10 right-2 flex justify-between">
+        {[0, 1, 2, 3, 4].map((tick) => (
+          <Skeleton key={tick} className="h-2.5 w-10 rounded" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Rows of shimmering cells for tables and lists.
+export function TableSkeleton({ rows = 6, columns = 5, withHeader = true }) {
+  const widths = ['70%', '55%', '85%', '45%', '60%', '75%', '50%'];
+  return (
+    <div className="w-full" role="status" aria-label="Loading">
+      {withHeader ? (
+        <div className="flex gap-4 border-b border-slate-200 px-4 py-3">
+          {Array.from({ length: columns }).map((_, col) => (
+            <div key={col} className="flex-1">
+              <Skeleton className="h-3 w-2/3 rounded" />
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {Array.from({ length: rows }).map((_, row) => (
+        <div key={row} className="flex items-center gap-4 border-b border-slate-100 px-4 py-3.5" style={{ opacity: 1 - row * (0.5 / rows) }}>
+          {Array.from({ length: columns }).map((__, col) => (
+            <div key={col} className="flex-1">
+              {col === columns - 1 ? (
+                <Skeleton className="h-6 w-20 rounded-full" />
+              ) : (
+                <Skeleton className="h-3.5 rounded" style={{ width: widths[(row + col) % widths.length] }} />
+              )}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}

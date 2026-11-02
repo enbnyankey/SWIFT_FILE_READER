@@ -1,0 +1,314 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { API_BASE_URL, authFetch } from '../../lib/api';
+import { TableSkeleton } from './Skeletons';
+
+export default function ActivityTable({ data: propData , systemType = 'mx' }) {
+  const [recentFiles, setRecentFiles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterCurrency, setFilterCurrency] = useState('');
+  const [filterMessageType, setFilterMessageType] = useState('');
+  const itemsPerPage = 5;
+
+  const parseAccountDisplay = (rawValue, preferredName = '') => {
+    const raw = String(rawValue || '').trim();
+    const preferred = String(preferredName || '').trim();
+
+    const numberMatch = raw.match(/^\/?\d+/);
+    const number = numberMatch ? numberMatch[0] : 'N/A';
+    const extractedName = raw.replace(/^\/?\d+\s*/, '').trim();
+
+    return {
+      name: preferred || extractedName || raw || 'Account Name Unavailable',
+      number,
+    };
+  };
+
+  const formatAmount = (value) => {
+    const numeric = Number(String(value ?? '').replace(/,/g, ''));
+    if (!Number.isFinite(numeric)) {
+      return '0.00';
+    }
+
+    return numeric.toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  };
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        // If propData is provided, use it directly
+        if (propData && Array.isArray(propData)) {
+          setRecentFiles(propData);
+          setLoading(false);
+          return;
+        }
+
+        // Otherwise fetch from API based on systemType
+        const endpoint = systemType === 'mx'
+          ? `${API_BASE_URL}/mx-reports/dashboard-stats`
+          : `${API_BASE_URL}/mtFileTransfer/dashboard-stats`;
+
+        const response = await authFetch(endpoint);
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        
+        const result = await response.json();
+        console.log('Dashboard stats received:', result);
+        console.log('Recent files data:', result.data?.daily_transactions?.recent_files);
+        const files = result.data?.daily_transactions?.recent_files || [];
+        setRecentFiles(files);
+        setLoading(false);
+      } catch (err) {
+        console.error('Error fetching dashboard stats:', err);
+        setError(err.message);
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [systemType, propData]);
+
+  const getStatusDot = (isPrinted) => {
+    return isPrinted === 'F' ? 'bg-green-500' : 'bg-yellow-500';
+  };
+
+  const getStatusText = (isPrinted) => {
+    return isPrinted === 'F' ? 'Printed' : 'Pending';
+  };
+
+  // Get unique currencies and message types for filter dropdowns
+  const commonCurrencies = ['USD', 'EUR', 'GBP', 'JPY'];
+  const uniqueCurrencies = [...new Set([
+    ...recentFiles.map(file => file.currency).filter(Boolean),
+    ...commonCurrencies
+  ])].sort();
+  const mtTypes = ['MT103', 'MT202', 'MT940'];
+  const uniqueMessageTypes = [...new Set([
+    ...recentFiles.map(file => file.message_type).filter(Boolean),
+    ...mtTypes
+  ])].sort();
+
+  // Apply filters and search
+  const filteredFiles = recentFiles.filter(file => {
+    const searchLower = searchQuery.toLowerCase();
+    const matchesSearch = !searchQuery || 
+      (file.file_name && file.file_name.toLowerCase().includes(searchLower)) ||
+      (file.currency && file.currency.toLowerCase().includes(searchLower)) ||
+      (file.message_type && file.message_type.toLowerCase().includes(searchLower)) ||
+      (file.amount && file.amount.toString().toLowerCase().includes(searchLower)) ||
+      (file.transaction_reference && file.transaction_reference.toLowerCase().includes(searchLower)) ||
+      (file.ordering_customer && file.ordering_customer.toLowerCase().includes(searchLower)) ||
+      (file.beneficiary_customer && file.beneficiary_customer.toLowerCase().includes(searchLower)) ||
+      (file.mx_id && file.mx_id.toString().toLowerCase().includes(searchLower)) ||
+      (file.mt_id && file.mt_id.toString().toLowerCase().includes(searchLower));
+    
+    const matchesCurrency = !filterCurrency || file.currency === filterCurrency;
+    const matchesMessageType = !filterMessageType || file.message_type === filterMessageType;
+    return matchesSearch && matchesCurrency && matchesMessageType;
+  });
+
+  // Reset to first page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, filterCurrency, filterMessageType]);
+
+  const totalPages = Math.ceil(filteredFiles.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const displayedFiles = filteredFiles.slice(startIndex, startIndex + itemsPerPage);
+
+  if (loading) return <TableSkeleton rows={8} columns={6} />;
+  if (error) return <div className="text-center py-8 text-red-500">Error: {error}</div>;
+  if (!recentFiles.length) return <div className="text-center py-8">No recent files</div>;
+
+  return (
+    <div>
+      {/* Filters */}
+      <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+        {/* Search Bar and Filters Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          {/* Main Search Bar */}
+          <div className="md:col-span-2 lg:col-span-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Search All Fields
+            </label>
+            <input
+              type="text"
+              placeholder="Search file name, amount, account, reference, ID..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+
+          {/* Currency Filter */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Currency
+            </label>
+            <select
+              value={filterCurrency}
+              onChange={(e) => setFilterCurrency(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="">All Currencies</option>
+              {uniqueCurrencies.map(currency => (
+                <option key={currency} value={currency}>{currency}</option>
+              ))}
+            </select>
+          </div>
+          {/* Message Type Filter */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Message Type
+            </label>
+            <select
+              value={filterMessageType}
+              onChange={(e) => setFilterMessageType(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="">All Types</option>
+              {uniqueMessageTypes.map(type => (
+                <option key={type} value={type}>{type}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Clear Filters Button */}
+        {(searchQuery || filterCurrency || filterMessageType) && (
+          <button
+            onClick={() => {
+              setSearchQuery('');
+              setFilterCurrency('');
+              setFilterMessageType('');
+            }}
+            className="mt-3 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+          >
+            Clear Filters
+          </button>
+        )}
+      </div>
+      <div className="overflow-x-auto">
+        <table className="min-w-full">
+          <thead>
+            <tr className="border-b border-gray-200 dark:border-gray-700">
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                Filename
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                Currency
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                Type
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                Amount
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                Transaction Ref
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                Sender Account
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                Reciever Account  
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                Timestamp
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                Status
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+            {displayedFiles.map((item, index) => (
+              <tr key={item.mx_id || item.mt_id || index} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100 max-w-xs break-word">
+                  {item.file_name}
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100 max-w-xs break-word">
+                  {item.currency || 'N/A'}
+                </td>
+                <td className="px-6 py-4">
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-orange-100 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300">
+                    {item.message_type}
+                  </span>
+                </td>
+                <td className="px-6 py-4 text-sm font-semibold text-green-600 dark:text-green-400 max-w-xs break-word">
+                  {formatAmount(item.amount)}
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100 max-w-xs break-word">
+                  {item.transfer_reference || item.transaction_reference || 'N/A'}
+                </td>
+                <td className="px-6 py-4 text-sm text-blue-700 dark:text-blue-300 max-w-xs break-word">
+                  {(() => {
+                    const account = parseAccountDisplay(item.debtor_account, item.ordering_customer);
+                    return (
+                      <div>
+                        <p className="">{account.name}</p>
+                        {/* <p className="text-xs text-blue-500 dark:text-blue-400">{account.number}</p> */}
+                      </div>
+                    );
+                  })()}
+                </td>
+                <td className="px-6 py-4 text-sm text-blue-700 dark:text-blue-300 max-w-xs break-word">
+                  {(() => {
+                    const account = parseAccountDisplay(item.creditor_account, item.beneficiary_customer);
+                    return (
+                      <div>
+                        <p className="">{account.name}</p>
+                        {/* <p className="text-xs text-blue-500 dark:text-blue-400">{account.number}</p> */}
+                      </div>
+                    );
+                  })()}
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400 max-w-xs break-word">
+                  {new Date(item.created_at).toLocaleString()}
+                </td>
+                <td className="px-6 py-4">
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full ${getStatusDot(item.is_printed)}`} />
+                    <span className="text-sm text-gray-600 dark:text-gray-400">{getStatusText(item.is_printed)}</span>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Pagination */}
+      <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 dark:border-gray-700 mt-4">
+        <div className="text-sm text-gray-600 dark:text-gray-400">
+          SHOWING {Math.min(startIndex + 1, filteredFiles.length)} TO {Math.min(startIndex + itemsPerPage, filteredFiles.length)} OF {filteredFiles.length.toLocaleString()} FILES
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+            disabled={currentPage === 1}
+            className="px-3 py-1 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg disabled:opacity-50"
+          >
+            Previous
+          </button>
+          <span className="text-sm text-gray-600 dark:text-gray-400">
+            Page {currentPage} of {totalPages}
+          </span>
+          <button
+            onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+            disabled={currentPage === totalPages}
+            className="px-3 py-1 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg disabled:opacity-50"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

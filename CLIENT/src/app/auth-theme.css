@@ -1,0 +1,108 @@
+/* Shared styles for the auth screens (forgot password, sign up). */
+
+.lx-grid-ink {
+  background-image:
+    linear-gradient(rgba(0, 0, 131, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 131, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at 30% 40%, black 10%, transparent 70%);
+}
+.lx-blob { will-change: transform; }
+.lx-blob-a { animation: lxDriftA 18s ease-in-out infinite; }
+.lx-blob-b { animation: lxDriftB 22s ease-in-out infinite; }
+.lx-blob-c { animation: lxDriftC 20s ease-in-out infinite; }
+.lx-gradient-text-ink {
+  background: linear-gradient(90deg, #000083, #0d9488, #000083);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: lxSheen 6s linear infinite;
+}
+.lx-halo {
+  background: radial-gradient(closest-side, rgba(94, 234, 212, 0.35), rgba(58, 91, 255, 0.25), transparent);
+}
+.lx-border-soft {
+  background: linear-gradient(140deg, rgba(0, 0, 131, 0.18), rgba(20, 184, 166, 0.25) 45%, rgba(0, 0, 131, 0.08));
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 80, 0.35);
+}
+.lx-field {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  height: 3rem;
+  padding: 0 0.875rem;
+  border-radius: 0.375rem;
+  border: 1px solid #dfe3ee;
+  background: #f8f9fd;
+  color: #0b1435;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+.lx-field:hover { border-color: #c5cce0; }
+.lx-field:focus-within {
+  border-color: #000083;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(0, 0, 131, 0.1);
+}
+.lx-field-icon { color: #98a2b3; transition: color 180ms ease; }
+.lx-field:focus-within .lx-field-icon { color: #000083; }
+.lx-primary {
+  background: linear-gradient(135deg, #1b2bd6 0%, #000083 55%, #00005c 100%);
+  box-shadow: 0 14px 28px -14px rgba(0, 0, 131, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.lx-primary:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 20px 34px -14px rgba(0, 0, 131, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.lx-primary:disabled { opacity: 0.85; }
+.lx-shine {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: skewX(-20deg);
+  transition: left 700ms ease;
+}
+.group:hover .lx-shine { left: 125%; }
+.lx-rise {
+  opacity: 0;
+  transform: translateY(14px);
+  animation: lxRise 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.lx-fade { animation: lxFadeIn 350ms ease-out both; }
+.lx-pop { animation: lxPop 450ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes lxDriftA { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(80px, 60px); } }
+@keyframes lxDriftB { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-70px, -50px); } }
+@keyframes lxDriftC { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-50px, 70px); } }
+@keyframes lxSheen { to { background-position: 200% center; } }
+@keyframes lxRise { to { opacity: 1; transform: translateY(0); } }
+@keyframes lxFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lxPop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .lx-blob, .lx-gradient-text-ink, .lx-rise, .lx-fade, .lx-pop {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Password strength meter */
+.lx-meter-bar {
+  height: 4px;
+  flex: 1;
+  border-radius: 9999px;
+  background: #e8ebf3;
+  transition: background-color 300ms ease;
+}
+
+.lx-field { padding-right: 0.5rem; }
+.lx-field-error,
+.lx-field-error:hover {
+  border-color: #fca5a5;
+  background: #fff7f7;
+}
+.lx-field-error:focus-within {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.12);
+}
+.lx-primary-success {
+  background: linear-gradient(135deg, #14b8a6, #0f766e);
+  opacity: 1 !important;
+}

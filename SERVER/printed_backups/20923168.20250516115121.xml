@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" ?><Saa:DataPDU xmlns:Saa="urn:swift:saa:xsd:saa.2.0" xmlns:Sw="urn:swift:snl:ns.Sw" xmlns:SwInt="urn:swift:snl:ns.SwInt" xmlns:SwGbl="urn:swift:snl:ns.SwGbl" xmlns:SwSec="urn:swift:snl:ns.SwSec"><Saa:Revision>2.0.13</Saa:Revision><Saa:Header><Saa:Message><Saa:SenderReference>OGHIBGB2LXXX008$250516463012237</Saa:SenderReference><Saa:MessageIdentifier>pacs.008.001.08</Saa:MessageIdentifier><Saa:Format>MX</Saa:Format><Saa:SubFormat>Output</Saa:SubFormat><Saa:Sender><Saa:DN>ou=xxx,o=ghibgb2l,o=swift</Saa:DN><Saa:FullName><Saa:X1>GHIBGB2LXXX</Saa:X1><Saa:X2>xxx</Saa:X2></Saa:FullName></Saa:Sender><Saa:Receiver><Saa:DN>ou=xxx,o=slcbslfr,o=swift</Saa:DN><Saa:FullName><Saa:X1>SLCBSLFRXXX</Saa:X1><Saa:X2>xxx</Saa:X2></Saa:FullName></Saa:Receiver><Saa:InterfaceInfo><Saa:MessageCreator>SWIFTNetInterface</Saa:MessageCreator><Saa:MessageContext>Original</Saa:MessageContext><Saa:MessageNature>Financial</Saa:MessageNature><Saa:Sumid>17D8D8C4E466FE72</Saa:Sumid></Saa:InterfaceInfo><Saa:NetworkInfo><Saa:Priority>Normal</Saa:Priority><Saa:IsPossibleDuplicate>false</Saa:IsPossibleDuplicate><Saa:Service>swift.finplus</Saa:Service><Saa:Network>SWIFTNet</Saa:Network><Saa:SessionNr>000905</Saa:SessionNr><Saa:SeqNr>000003244</Saa:SeqNr><Saa:TransactionData><Saa:TransactionDataResult>Success</Saa:TransactionDataResult></Saa:TransactionData><Saa:TranslatedResult>TruncationNonRef</Saa:TranslatedResult><Saa:TranslationResultDetails>TranslationInfo version 1.0.0.1
+{
+	"errors": [
+		{
+			"code": "TRAK",
+			"message": "IGNORED.T0000M Input content is ignored.\r\nValue '&lt;TxId&gt;3697725135ES&lt;/TxId&gt;' has been dropped.\r\nInput path: Document/FIToFICstmrCdtTrf/CdtTrfTxInf/PmtId/TxId",
+			"path": "MT103CORE"
+		},
+		{
+			"code": "TRNR",
+			"message": "TRUNC_N.T0000L Illegal characters at the beginning of the line have been replaced.\r\nValue '/ROC/3697725135ES///URI/PYMT REASON\r\n:FAMILY' has been altered.",
+			"path": "MT103CORE/Block4/RemittanceInfo"
+		}
+	]
+}
+</Saa:TranslationResultDetails><Saa:SWIFTNetNetworkInfo><Saa:RequestType>pacs.008.001.08</Saa:RequestType><Saa:RequestSubtype>swift.cbprplus.02</Saa:RequestSubtype><Saa:SWIFTRef>swi99998-2025-05-16T11:43:28.0012.011945Z</Saa:SWIFTRef><Saa:SNLRef>SNL99998-2025-05-16T11:43:28.0012.274874Z</Saa:SNLRef><Saa:Reference>250516GHIBGB2LAXXX2535031626</Saa:Reference><Saa:SnFQueueName>slcbslfr_finplus</Saa:SnFQueueName><Saa:SnFInputTime>0102:2025-05-16T11:43:28</Saa:SnFInputTime><Saa:SnFDeliveryTime>2025-05-16T11:49:19Z</Saa:SnFDeliveryTime><Saa:ValidationDescriptor><SwInt:ValResult>Success</SwInt:ValResult></Saa:ValidationDescriptor><Saa:TSInfoForReceiver>FPO/FALSE POSITIVE</Saa:TSInfoForReceiver></Saa:SWIFTNetNetworkInfo></Saa:NetworkInfo><Saa:SecurityInfo><Saa:SWIFTNetSecurityInfo><Saa:SignatureResult>Success</Saa:SignatureResult><Saa:SignatureValue><SwSec:Signature><SwSec:SignedInfo><Sw:Reference><Sw:DigestValue>/OwHYjOrwYr5AjZfawAY1zIhunHkBOt5snKB/TPkRA0=</Sw:DigestValue></Sw:Reference></SwSec:SignedInfo><SwSec:SignatureValue>PEMF@Proc-Type: 4,MIC-ONLY
+Content-Domain: RFC822
+EntrustFile-Version: 2.0
+Originator-DN: cn=%2,cn=live,ou=transaction-signing,ou=transactionmanager,o=swift,o=swift
+Orig-SN: 1740290303
+MIC-Info: SHA256, RSA,
+ T9icqFtMfNqjdF9vtLuaV04xfTE6OIHx3+4bh1JlHCWLeMgKLgnBy/jvGZrGeNlv
+ WyiC8oNcDdv29O7sSjX8sdggK5vvdQDh4o3xzvlPUppz0IjNp/8EwMyZ+4pgJ8A0
+ uY+8DKreAnYL3EuiX+IgpFpw5Nx6sH5+bUvrTiZzwt/xC6N2zMj0mj5Ii+a4gQYu
+ +onfA4JoWP1D1176LBLW5FVGx1/1dScB+Q7bo7rUZbF4rzoIaD+pulsTsDdQrMXC
+ pgaBhcKYQ8AhlPSTLpg41bzA3wvuhpitZJdTGjd6YIhwgjqLzBUfuWOIGfJ/66H3
+ 6Ey/KYnIfGVBkCSYXr1o6A==
+</SwSec:SignatureValue><SwSec:KeyInfo><SwSec:SignDN>cn=%2,cn=live,ou=transaction-signing,ou=transactionmanager,o=swift,o=swift</SwSec:SignDN><SwSec:CertPolicyId>1.3.21.6.3.10.200.4</SwSec:CertPolicyId></SwSec:KeyInfo><SwSec:Manifest><Sw:Reference><Sw:DigestRef>TRD</Sw:DigestRef><Sw:DigestValue>DWH/7ilKAtPS9bspbpgbdJQF8OrXzDFnp/eD3XBDiVQ=</Sw:DigestValue></Sw:Reference><Sw:Reference><Sw:DigestRef>Sw.IARequestHeader</Sw:DigestRef><Sw:DigestValue>CBPYE492t+S9gWE4ppoe3ewXvClO67StG2C/0OvxwaQ=</Sw:DigestValue></Sw:Reference><Sw:Reference><Sw:DigestRef>Sw.RequestPayload and RND</Sw:DigestRef><Sw:DigestValue>ZD1Rp1dbG8gUNbgQ9IhNNU+TtddBzdvsXbM4ErPwcL0=</Sw:DigestValue></Sw:Reference></SwSec:Manifest><Sw:Object><Sw:RND>RG19JntcWzQ+ZzZ6Smc9S1BbdEA=</Sw:RND></Sw:Object></SwSec:Signature><SwSec:Signature><SwSec:SignedInfo><Sw:Reference><Sw:DigestValue>b0kFpX3BoqUaZwFd/DDg7ftc8kQ6aytqbzeb1vWi500=</Sw:DigestValue></Sw:Reference></SwSec:SignedInfo><SwSec:SignatureValue>PEMF@Proc-Type: 4,MIC-ONLY
+Content-Domain: RFC822
+EntrustFile-Version: 2.0
+Originator-DN: cn=%4,cn=sfm,o=swift,o=swift
+Orig-SN: 1737261665
+MIC-Info: SHA256, RSA,
+ 3qPXZzqEhWpxVaPTKxSCOEecKH/tamOVOFBYbpjxoB2/8PxUcOaSQFGavecUvgSr
+ 9POVDIKTbntgz54uTBvyr4WaARp8nEX9hh2mTWVtDMT8qKbkKLiAtkpmB30ct7Zz
+ 2GypIRv423GSGVCOea6gh44urZ+vdTrLMd/S+kbqtGxK577IBn3S3hltZbGm/kQc
+ O2fc8PF4qjkuFehykHHz0+xURPhv5Azd/nilHCNQkF51vdcqo6oU7C1mLE23dpYk
+ HP1lqeE59QeI8hLLp1N8he5Zh0GxZ+03flkUgJ12Q/S9CTm64tPEvLejx1nhS/x6
+ D2DeKsXReT8lltx5wmpmRw==
+</SwSec:SignatureValue><SwSec:KeyInfo><SwSec:SignDN>cn=%4,cn=sfm,o=swift,o=swift</SwSec:SignDN><SwSec:CertPolicyId>1.3.21.6.3.10.100.3</SwSec:CertPolicyId></SwSec:KeyInfo><SwSec:Manifest><Sw:Reference><Sw:DigestRef>TRD</Sw:DigestRef><Sw:DigestValue>DWH/7ilKAtPS9bspbpgbdJQF8OrXzDFnp/eD3XBDiVQ=</Sw:DigestValue></Sw:Reference><Sw:Reference><Sw:DigestRef>Sw.IARequestHeader</Sw:DigestRef><Sw:DigestValue>CBPYE492t+S9gWE4ppoe3ewXvClO67StG2C/0OvxwaQ=</Sw:DigestValue></Sw:Reference><Sw:Reference><Sw:DigestRef>Sw.RequestPayload and RND</Sw:DigestRef><Sw:DigestValue>ZD1Rp1dbG8gUNbgQ9IhNNU+TtddBzdvsXbM4ErPwcL0=</Sw:DigestValue></Sw:Reference><Sw:Reference><Sw:DigestRef>Translated MT</Sw:DigestRef><Sw:DigestValue>AyN08/20wf7WhupODdxXo6RXjsBcnZ+nJjWqVSTXjg8=</Sw:DigestValue></Sw:Reference></SwSec:Manifest><Sw:Object><Sw:RND>RG19JntcWzQ+ZzZ6Smc9S1BbdEA=</Sw:RND></Sw:Object></SwSec:Signature></Saa:SignatureValue></Saa:SWIFTNetSecurityInfo></Saa:SecurityInfo><Saa:ExpiryDateTime>20250605114916</Saa:ExpiryDateTime></Saa:Message></Saa:Header><Saa:Body><head:AppHdr xmlns:head="urn:iso:std:iso:20022:tech:xsd:head.001.001.02"><head:Fr><head:FIId><head:FinInstnId><head:BICFI>GHIBGB2LXXX</head:BICFI></head:FinInstnId></head:FIId></head:Fr><head:To><head:FIId><head:FinInstnId><head:BICFI>SLCBSLFRXXX</head:BICFI></head:FinInstnId></head:FIId></head:To><head:BizMsgIdr>FT2513611823</head:BizMsgIdr><head:MsgDefIdr>pacs.008.001.08</head:MsgDefIdr><head:BizSvc>swift.cbprplus.02</head:BizSvc><head:CreDt>2025-05-16T11:43:02+00:00</head:CreDt></head:AppHdr><pacs:Document xmlns:pacs="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"><pacs:FIToFICstmrCdtTrf><pacs:GrpHdr><pacs:MsgId>FT2513611823</pacs:MsgId><pacs:CreDtTm>2025-05-16T11:43:02+00:00</pacs:CreDtTm><pacs:NbOfTxs>1</pacs:NbOfTxs><pacs:SttlmInf><pacs:SttlmMtd>INDA</pacs:SttlmMtd></pacs:SttlmInf></pacs:GrpHdr><pacs:CdtTrfTxInf><pacs:PmtId><pacs:InstrId>FT2513611823</pacs:InstrId><pacs:EndToEndId>3697725135ES</pacs:EndToEndId><pacs:TxId>3697725135ES</pacs:TxId><pacs:UETR>071b164e-7432-44f8-b149-83d0f869d1cc</pacs:UETR></pacs:PmtId><pacs:PmtTpInf><pacs:SvcLvl><pacs:Cd>G001</pacs:Cd></pacs:SvcLvl></pacs:PmtTpInf><pacs:IntrBkSttlmAmt Ccy="USD">8566.68</pacs:IntrBkSttlmAmt><pacs:IntrBkSttlmDt>2025-05-15</pacs:IntrBkSttlmDt><pacs:InstdAmt Ccy="USD">8600</pacs:InstdAmt><pacs:ChrgBr>SHAR</pacs:ChrgBr><pacs:ChrgsInf><pacs:Amt Ccy="USD">0</pacs:Amt><pacs:Agt><pacs:FinInstnId><pacs:Nm>NOTPROVIDED</pacs:Nm><pacs:PstlAdr><pacs:AdrLine>NOTPROVIDED</pacs:AdrLine></pacs:PstlAdr></pacs:FinInstnId></pacs:Agt></pacs:ChrgsInf><pacs:ChrgsInf><pacs:Amt Ccy="USD">33.32</pacs:Amt><pacs:Agt><pacs:FinInstnId><pacs:Nm>NOTPROVIDED</pacs:Nm><pacs:PstlAdr><pacs:AdrLine>NOTPROVIDED</pacs:AdrLine></pacs:PstlAdr></pacs:FinInstnId></pacs:Agt></pacs:ChrgsInf><pacs:InstgAgt><pacs:FinInstnId><pacs:BICFI>GHIBGB2LXXX</pacs:BICFI></pacs:FinInstnId></pacs:InstgAgt><pacs:InstdAgt><pacs:FinInstnId><pacs:BICFI>SLCBSLFRXXX</pacs:BICFI></pacs:FinInstnId></pacs:InstdAgt><pacs:Dbtr><pacs:Nm>SHELTER OF HOPE FOUNDATION</pacs:Nm><pacs:PstlAdr><pacs:AdrLine>9649 N 36TH AVE</pacs:AdrLine><pacs:AdrLine>PHOENIX AZ 85051-1221 US</pacs:AdrLine></pacs:PstlAdr></pacs:Dbtr><pacs:DbtrAcct><pacs:Id><pacs:Othr><pacs:Id>689839028</pacs:Id></pacs:Othr></pacs:Id></pacs:DbtrAcct><pacs:DbtrAgt><pacs:FinInstnId><pacs:BICFI>CHASUS33</pacs:BICFI></pacs:FinInstnId></pacs:DbtrAgt><pacs:CdtrAgt><pacs:FinInstnId><pacs:BICFI>SLCBSLFR</pacs:BICFI></pacs:FinInstnId></pacs:CdtrAgt><pacs:Cdtr><pacs:Nm>AA-LSULAIMAN ORPHANAGE HOME</pacs:Nm><pacs:PstlAdr><pacs:AdrLine>NOTPROVIDED</pacs:AdrLine></pacs:PstlAdr></pacs:Cdtr><pacs:CdtrAcct><pacs:Id><pacs:Othr><pacs:Id>003013167821412138</pacs:Id></pacs:Othr></pacs:Id></pacs:CdtrAcct><pacs:InstrForCdtrAgt><pacs:InstrInf>/BOOK/3697725135ES</pacs:InstrInf></pacs:InstrForCdtrAgt><pacs:RmtInf><pacs:Ustrd>PYMT REASON:FAMILY</pacs:Ustrd></pacs:RmtInf></pacs:CdtTrfTxInf></pacs:FIToFICstmrCdtTrf></pacs:Document><!-- {1:F01SLCBSLFRXXXX0000000000}{2:O1031249250516GHIBGB2LXXXX00000000002505161149N}{3:{111:001}{121:071b164e-7432-44f8-b149-83d0f869d1cc}{433:/FPO/FALSE POSITIVE}}{4:^~:20:FT2513611823^~:23B:CRED^~:32A:250515USD8566,68^~:33B:USD8600,^~:50K:/689839028^~SHELTER OF HOPE FOUNDATION^~9649 N 36TH AVE^~PHOENIX AZ 85051-1221 US^~:52A:CHASUS33^~:57A:SLCBSLFR^~:59:/003013167821412138^~AA-LSULAIMAN ORPHANAGE HOME^~:70:/ROC/3697725135ES///URI/PYMT REASON^~.FAMILY^~:71A:SHA^~:71F:USD0,^~:71F:USD33,32^~:72:/ACC//BOOK/3697725135ES^~-}{5:{CHK:6FA432ACAFDE}} --><!-- TranslationResult=TRNR --><!-- TranslationInfo version 1.0.0.1
+{
+	"errors": [
+		{
+			"code": "TRAK",
+			"message": "IGNORED.T0000M Input content is ignored.\r\nValue '<TxId>3697725135ES</TxId>' has been dropped.\r\nInput path: Document/FIToFICstmrCdtTrf/CdtTrfTxInf/PmtId/TxId",
+			"path": "MT103CORE"
+		},
+		{
+			"code": "TRNR",
+			"message": "TRUNC_N.T0000L Illegal characters at the beginning of the line have been replaced.\r\nValue '/ROC/3697725135ES///URI/PYMT REASON\r\n:FAMILY' has been altered.",
+			"path": "MT103CORE/Block4/RemittanceInfo"
+		}
+	]
+}
+ --></Saa:Body></Saa:DataPDU>

@@ -1,0 +1,360 @@
+"use client";
+
+import { useState } from 'react';
+import { ArrowRight, Chrome, Eye, EyeOff, Github, Lock, Mail, Sparkles, User } from 'lucide-react';
+import { API_BASE_URL, clearAuthSession } from '../../lib/api';
+
+export default function SignupPage() {
+  const [form, setForm] = useState({
+    userName: '',
+    email: '',
+    password: '',
+    firstName: '',
+    lastName: '',
+  });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setForm((current) => ({ ...current, [name]: value }));
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError('');
+    setLoading(true);
+
+    try {
+      const payload = {
+        ...form,
+        userName:
+          form.userName ||
+          form.email.split('@')[0] ||
+          form.firstName.trim().replace(/\s+/g, '').toLowerCase(),
+      };
+
+      const response = await fetch(`${API_BASE_URL}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.errorMessage || 'Registration failed');
+      }
+
+      clearAuthSession();
+      window.location.href = '/login';
+    } catch (submitError) {
+      setError(submitError.message || 'Registration failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f4f6fb] lg:grid lg:grid-cols-[1.35fr_1fr] ">
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#2342ab] to-[#2f4fbe] px-8 py-10 text-white md:px-12 md:py-14">
+        <div className="pointer-events-none absolute -left-12 top-10 h-44 w-44 rounded-full bg-white/10 blur-2xl floating-orb" />
+        <div className="pointer-events-none absolute -bottom-10 right-10 h-52 w-52 rounded-full bg-[#a8bcff]/20 blur-2xl floating-orb-delayed" />
+
+        <div className="mb-20 flex items-center gap-3 fade-up" style={{ animationDelay: '80ms' }}>
+          <div className="flex h-9 w-9 items-center justify-center rounded-md bg-white/20 pulse-soft">
+            <Sparkles className="h-5 w-5 text-white spin-slow" />
+          </div>
+          <span className="text-[28px] font-semibold tracking-tight text-[#b9c7ff]">MT/MX System</span>
+        </div>
+
+        <h1 className="max-w-xl text-5xl font-semibold leading-tight fade-up md:text-6xl" style={{ animationDelay: '140ms' }}>
+          Streamline your enterprise workflow.
+        </h1>
+
+        <p className="mt-7 max-w-xl text-lg leading-9 text-[#c5d3ff] fade-up" style={{ animationDelay: '220ms' }}>
+          Join over 2,500 organizations that leverage MT System to scale their
+          operations with mathematical precision and modern efficiency.
+        </p>
+
+        <div className="mt-8 flex flex-wrap gap-2 text-xs font-medium text-[#d7e1ff] fade-up" style={{ animationDelay: '300ms' }}>
+          <span className="rounded-full border border-white/25 px-3 py-1">ISO Certified</span>
+          <span className="rounded-full border border-white/25 px-3 py-1">Bank-grade Security</span>
+        </div>
+
+        <div className="relative mt-10 w-full max-w-xl fade-up" style={{ animationDelay: '340ms' }}>
+          <div className="plan-glow pointer-events-none absolute -inset-2 rounded-2xl" />
+          <div className="plan-shell relative overflow-hidden rounded-2xl border border-white/25 bg-white/10 p-3 backdrop-blur-[2px]">
+            <img
+              src="/business-plan.svg"
+              alt="Business plan illustration"
+              className="plan-visual h-48 w-full rounded-xl object-cover md:h-56"
+            />
+          </div>
+        </div>
+
+        <div className="mt-24 border-l-2 border-white/40 pl-4 fade-up" style={{ animationDelay: '380ms' }}>
+          <p className="text-sm italic text-[#c5d3ff]">
+            "Every job is a self-portrait of the person who did it. Autograph your work with excellence.."
+          </p>
+          <p className="mt-3 text-sm font-semibold text-white">-Ted Key- </p>
+        </div>
+      </section>
+
+      <section className="px-6   mt-20 border border-[#f5f5f5] py-10 md:px-12 md:py-14 lg:px-10 xl:px-12">
+        <div className="mx-auto w-full max-w-md fade-in-right" style={{ animationDelay: '120ms' }}>
+          <h2 className="text-4xl font-semibold text-[#111d35] md:text-5xl">Create your account</h2>
+          <p className="mt-2 text-[15px] text-[#5f6677]">
+            Start your 14-day free trial. No credit card required.
+          </p>
+
+          <form className="mt-8 space-y-4 form-stagger" onSubmit={handleSubmit}>
+          <label className="block fade-up" style={{ animationDelay: '160ms' }}>
+            <span className="mb-1 block text-sm font-medium text-[#3d4557]">Username</span>
+            <div className="group flex items-center gap-2 rounded-lg border border-[#cfd7e7] bg-[#f8faff] px-3 py-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#b8c6e5] hover:shadow-[0_10px_24px_-18px_rgba(15,23,42,0.65)] focus-within:-translate-y-0.5 focus-within:border-[#9db1e5] focus-within:shadow-[0_12px_30px_-18px_rgba(18,62,177,0.5)]">
+              <User className="h-4 w-4 text-[#7a8397]" />
+              <input
+                type="text"
+                name="userName"
+                placeholder="nadineyankey"
+                className="w-full bg-transparent text-sm text-[#111d35] outline-none placeholder:text-[#8089a0]"
+                value={form.userName}
+                onChange={handleChange}
+                required
+              />
+            </div>
+          </label>
+
+          <label className="block fade-up" style={{ animationDelay: '180ms' }}>
+            <span className="mb-1 block text-sm font-medium text-[#3d4557]">First Name</span>
+            <div className="group flex items-center gap-2 rounded-lg border border-[#cfd7e7] bg-[#f8faff] px-3 py-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#b8c6e5] hover:shadow-[0_10px_24px_-18px_rgba(15,23,42,0.65)] focus-within:-translate-y-0.5 focus-within:border-[#9db1e5] focus-within:shadow-[0_12px_30px_-18px_rgba(18,62,177,0.5)]">
+              <User className="h-4 w-4 text-[#7a8397]" />
+              <input
+                type="text"
+                name="firstName"
+                placeholder="Nadine"
+                className="w-full bg-transparent text-sm text-[#111d35] outline-none placeholder:text-[#8089a0]"
+                value={form.firstName}
+                onChange={handleChange}
+              />
+            </div>
+          </label>
+
+          <label className="block fade-up" style={{ animationDelay: '210ms' }}>
+            <span className="mb-1 block text-sm font-medium text-[#3d4557]">Last Name</span>
+            <div className="group flex items-center gap-2 rounded-lg border border-[#cfd7e7] bg-[#f8faff] px-3 py-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#b8c6e5] hover:shadow-[0_10px_24px_-18px_rgba(15,23,42,0.65)] focus-within:-translate-y-0.5 focus-within:border-[#9db1e5] focus-within:shadow-[0_12px_30px_-18px_rgba(18,62,177,0.5)]">
+              <User className="h-4 w-4 text-[#7a8397]" />
+              <input
+                type="text"
+                name="lastName"
+                placeholder="Enter last name"
+                className="w-full bg-transparent text-sm text-[#111d35] outline-none placeholder:text-[#8089a0]"
+                value={form.lastName}
+                onChange={handleChange}
+              />
+            </div>
+          </label>
+
+          <label className="block fade-up" style={{ animationDelay: '240ms' }}>
+            <span className="mb-1 block text-sm font-medium text-[#3d4557]">Business Email</span>
+            <div className="group flex items-center gap-2 rounded-lg border border-[#cfd7e7] bg-[#f8faff] px-3 py-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#b8c6e5] hover:shadow-[0_10px_24px_-18px_rgba(15,23,42,0.65)] focus-within:-translate-y-0.5 focus-within:border-[#9db1e5] focus-within:shadow-[0_12px_30px_-18px_rgba(18,62,177,0.5)]">
+              <Mail className="h-4 w-4 text-[#7a8397]" />
+              <input
+                type="email"
+                name="email"
+                placeholder="john@company.com"
+                className="w-full bg-transparent text-sm text-[#111d35] outline-none placeholder:text-[#8089a0]"
+                value={form.email}
+                onChange={handleChange}
+                required
+              />
+            </div>
+          </label>
+
+          <label className="block fade-up" style={{ animationDelay: '300ms' }}>
+            <span className="mb-1 block text-sm font-medium text-[#3d4557]">Password</span>
+            <div className="group flex items-center gap-2 rounded-lg border border-[#cfd7e7] bg-[#f8faff] px-3 py-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#b8c6e5] hover:shadow-[0_10px_24px_-18px_rgba(15,23,42,0.65)] focus-within:-translate-y-0.5 focus-within:border-[#9db1e5] focus-within:shadow-[0_12px_30px_-18px_rgba(18,62,177,0.5)]">
+              <Lock className="h-4 w-4 text-[#7a8397]" />
+              <input
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                placeholder="••••••••"
+                className="w-full bg-transparent text-sm text-[#111d35] outline-none placeholder:text-[#8089a0]"
+                value={form.password}
+                onChange={handleChange}
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((current) => !current)}
+                className="text-[#7a8397] transition-transform duration-300 group-hover:scale-110"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+            <p className="mt-1 text-xs text-[#7a8397]">Must be at least 8 characters long.</p>
+          </label>
+
+          {error ? <p className="text-sm text-red-600">{error}</p> : null}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="group mt-1 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#123eb1] px-6 py-3 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#0f3597] hover:shadow-[0_16px_28px_-18px_rgba(18,62,177,0.8)] active:translate-y-0 fade-up disabled:cursor-not-allowed disabled:opacity-70"
+            style={{ animationDelay: '420ms' }}
+          >
+            {loading ? 'Creating Account...' : 'Create Account'}
+            <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+          </button>
+
+        
+          <p className="text-center text-sm text-[#5f6677] fade-up" style={{ animationDelay: '620ms' }}>
+            Already have an account? <a href="/login" className="font-semibold text-[#123eb1]">Log in</a>
+          </p>
+          </form>
+        </div>
+      </section>
+
+      <style jsx>{`
+        .fade-up {
+          opacity: 0;
+          transform: translateY(14px);
+          animation: fadeUp 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .fade-in-right {
+          opacity: 0;
+          transform: translateX(16px);
+          animation: fadeInRight 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .floating-orb {
+          animation: floatY 8s ease-in-out infinite;
+        }
+
+        .floating-orb-delayed {
+          animation: floatY 10s ease-in-out infinite;
+          animation-delay: 1.2s;
+        }
+
+        .pulse-soft {
+          animation: pulseSoft 2.8s ease-in-out infinite;
+        }
+
+        .spin-slow {
+          animation: spinSlow 12s linear infinite;
+        }
+
+        .plan-shell {
+          animation: planTilt 9s ease-in-out infinite;
+          transform-origin: 50% 60%;
+        }
+
+        .plan-visual {
+          animation: planFloat 7s ease-in-out infinite;
+        }
+
+        .plan-glow {
+          background: radial-gradient(circle at 45% 45%, rgba(168, 188, 255, 0.5) 0%, rgba(168, 188, 255, 0) 70%);
+          filter: blur(8px);
+          animation: glowPulse 4.2s ease-in-out infinite;
+        }
+
+        @keyframes fadeUp {
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @keyframes fadeInRight {
+          to {
+            opacity: 1;
+            transform: translateX(0);
+          }
+        }
+
+        @keyframes floatY {
+          0%,
+          100% {
+            transform: translateY(0px);
+          }
+          50% {
+            transform: translateY(-10px);
+          }
+        }
+
+        @keyframes pulseSoft {
+          0%,
+          100% {
+            transform: scale(1);
+          }
+          50% {
+            transform: scale(1.07);
+          }
+        }
+
+        @keyframes spinSlow {
+          from {
+            transform: rotate(0deg);
+          }
+          to {
+            transform: rotate(360deg);
+          }
+        }
+
+        @keyframes planFloat {
+          0%,
+          100% {
+            transform: translateY(0px) scale(1);
+          }
+          50% {
+            transform: translateY(-8px) scale(1.01);
+          }
+        }
+
+        @keyframes planTilt {
+          0%,
+          100% {
+            transform: rotate(0deg);
+          }
+          50% {
+            transform: rotate(-1.1deg);
+          }
+        }
+
+        @keyframes glowPulse {
+          0%,
+          100% {
+            opacity: 0.7;
+          }
+          50% {
+            opacity: 1;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .fade-up,
+          .fade-in-right,
+          .floating-orb,
+          .floating-orb-delayed,
+          .pulse-soft,
+          .spin-slow,
+          .plan-shell,
+          .plan-visual,
+          .plan-glow {
+            animation: none;
+            opacity: 1;
+            transform: none;
+          }
+        }
+      `}</style>
+    </div>
+  );
+}

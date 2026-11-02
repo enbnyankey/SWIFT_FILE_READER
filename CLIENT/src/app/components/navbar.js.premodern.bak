@@ -1,0 +1,272 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { clearAuthSession, getAuthToken } from '../../lib/api';
+import { useDashboardDate } from './DashboardDateContext';
+import { ChevronDown, LogOut, Mail, UserRound } from 'lucide-react';
+
+const ROUTE_META = {
+	'/': {
+		title: 'File Transfer Dashboard',
+		subtitle: 'Monitor outgoing MX and MT file operations',
+	},
+	'/mxFiles': {
+		title: 'MX Outgoing Files',
+		subtitle: 'Review MX transfers, statuses, and file details',
+	},
+	'/mtFiles': {
+		title: 'MT Outgoing Files',
+		subtitle: 'Review MT transfers, statuses, and file details',
+	},
+	'/activity': {
+		title: 'Activity & Analytics',
+		subtitle: 'Real-time monitoring for MX and MT outgoing files',
+	},
+	'/backup': {
+		title: 'Backup Management',
+		subtitle: 'Manage backup records and recovery actions',
+	},
+	'/setup': {
+		title: 'System Configuration',
+		subtitle: 'Configure your MT/MX file processing routes and environment variables.',
+	},
+};
+
+const getInitials = (user) => {
+	if (!user) {
+		return 'U';
+	}
+
+	const firstName = user.firstName || user.first_name || '';
+	const lastName = user.lastName || user.last_name || '';
+
+	if (firstName || lastName) {
+		return `${firstName?.[0] || ''}${lastName?.[0] || ''}`.toUpperCase() || 'U';
+	}
+
+	const username = String(user.username || user.userName || '').trim();
+	if (username) {
+		const usernameParts = username.split(/[^a-zA-Z0-9]+/).filter(Boolean);
+		if (usernameParts.length >= 2) {
+			return `${usernameParts[0][0]}${usernameParts[1][0]}`.toUpperCase();
+		}
+
+		return username.slice(0, 2).toUpperCase();
+	}
+
+	const email = String(user.email || '').trim();
+	const parts = email.split(/[@.\s_-]+/).filter(Boolean);
+
+	if (parts.length === 0) {
+		return 'U';
+	}
+
+	if (parts.length === 1) {
+		return parts[0].slice(0, 2).toUpperCase();
+	}
+
+	return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+};
+
+const getDisplayName = (user) => {
+	if (!user) {
+		return 'User';
+	}
+
+	const firstName = String(user.firstName || user.first_name || '').trim();
+	const lastName = String(user.lastName || user.last_name || '').trim();
+	if (firstName || lastName) {
+		return `${firstName} ${lastName}`.trim();
+	}
+
+	return String(user.username || user.userName || user.email || 'User').trim();
+};
+
+const maskEmail = (email) => {
+	const value = String(email || '').trim();
+	if (!value || !value.includes('@')) {
+		return value;
+	}
+
+	const [localPart, domainPart] = value.split('@');
+	if (!localPart || !domainPart) {
+		return value;
+	}
+
+	const visibleStart = localPart.slice(0, 1);
+	const visibleEnd = localPart.length > 3 ? localPart.slice(-1) : '';
+	const maskedMiddle = '*'.repeat(Math.max(localPart.length - visibleStart.length - visibleEnd.length, 2));
+
+	return `${visibleStart}${maskedMiddle}${visibleEnd}@${domainPart}`;
+};
+
+export default function Navbar() {
+	const pathname = usePathname();
+	const profileRef = useRef(null);
+	const [user, setUser] = useState(null);
+	const [profileOpen, setProfileOpen] = useState(false);
+	const {
+		selectedDate,
+		setSelectedDate,
+		mxDate,
+		setMxDate,
+		mtDate,
+		setMtDate,
+		activityDate,
+		setActivityDate,
+		backupDate,
+		setBackupDate,
+	} = useDashboardDate();
+
+	useEffect(() => {
+		const token = getAuthToken();
+
+		if (!token) {
+			setUser(null);
+			return;
+		}
+
+		try {
+			const storedUser = localStorage.getItem('authUser');
+			setUser(storedUser ? JSON.parse(storedUser) : null);
+		} catch (_) {
+			setUser(null);
+		}
+	}, [pathname]);
+
+	useEffect(() => {
+		const handleClickOutside = (event) => {
+			if (!profileRef.current || profileRef.current.contains(event.target)) {
+				return;
+			}
+
+			setProfileOpen(false);
+		};
+
+		const handleEscape = (event) => {
+			if (event.key === 'Escape') {
+				setProfileOpen(false);
+			}
+		};
+
+		document.addEventListener('mousedown', handleClickOutside);
+		document.addEventListener('keydown', handleEscape);
+
+		return () => {
+			document.removeEventListener('mousedown', handleClickOutside);
+			document.removeEventListener('keydown', handleEscape);
+		};
+	}, []);
+
+	const routeMeta = useMemo(
+		() => ROUTE_META[pathname] || { title: 'Dashboard', subtitle: 'Monitor your workflow' },
+		[pathname],
+	);
+	const initials = useMemo(() => getInitials(user), [user]);
+	const displayName = useMemo(() => getDisplayName(user), [user]);
+	const displayEmail = useMemo(() => maskEmail(user?.email || ''), [user]);
+	const dateStateByRoute = useMemo(
+		() => ({
+			'/': { date: selectedDate, setDate: setSelectedDate },
+			'/mxFiles': { date: mxDate, setDate: setMxDate },
+			'/mtFiles': { date: mtDate, setDate: setMtDate },
+			'/activity': { date: activityDate, setDate: setActivityDate },
+			'/backup': { date: backupDate, setDate: setBackupDate },
+		}),
+		[
+			selectedDate,
+			setSelectedDate,
+			mxDate,
+			setMxDate,
+			mtDate,
+			setMtDate,
+			activityDate,
+			setActivityDate,
+			backupDate,
+			setBackupDate,
+		],
+	);
+	const activeDateControl = dateStateByRoute[pathname] || null;
+	const today = new Date().toISOString().split('T')[0];
+
+	const handleLogout = () => {
+		clearAuthSession();
+		setProfileOpen(false);
+		window.location.href = '/login';
+	};
+
+	return (
+		<header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur-md">
+			<div className="flex items-center justify-between gap-4 px-6 py-4">
+				<div>
+					<h1 className="text-lg font-semibold text-slate-900 tracking-tight">{routeMeta.title}</h1>
+					<p className="text-slate-600 mt-1">{routeMeta.subtitle}</p>
+				</div>
+
+				<div className="flex items-center gap-3" ref={profileRef}>
+					{activeDateControl ? (
+						<div className="hidden items-center gap-2 rounded-2xl md:flex">
+							<label className="text-xs font-semibold uppercase tracking-wide text-slate-500">View Data For:</label>
+							<input
+								type="date"
+								value={activeDateControl.date}
+								onChange={(event) => activeDateControl.setDate(event.target.value)}
+								max={today}
+								className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+							/>
+							
+						</div>
+					) : null}
+					<div className="relative">
+						<button
+							type="button"
+							onClick={() => setProfileOpen((current) => !current)}
+							aria-expanded={profileOpen}
+							aria-label="Open user menu"
+							className="flex h-11 w-11 items-center justify-center rounded-full bg-[#123eb1] text-sm font-semibold text-white shadow-[0_10px_24px_-12px_rgba(18,62,177,0.7)] ring-4 ring-[#e9efff] transition-transform duration-200 hover:scale-[1.03]"
+						>
+							{initials}
+						</button>
+						<span className="pointer-events-none absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-white bg-slate-900 text-[10px] text-white shadow-sm">
+							<ChevronDown className={`h-3 w-3 transition-transform duration-200 ${profileOpen ? 'rotate-180' : ''}`} />
+						</span>
+
+						{profileOpen ? (
+							<div className="absolute right-0 top-14 z-30 w-72 overflow-hidden rounded-[20px] border border-slate-200 bg-white shadow-[0_24px_55px_-22px_rgba(15,23,42,0.38)]">
+								<div className="h-1 bg-gradient-to-r from-[#123eb1] via-[#4f7cff] to-[#9bb5ff]" />
+								<div className="p-4">
+									<div className="flex items-start gap-3 rounded-2xl bg-slate-50 p-3">
+										<div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#123eb1] text-sm font-semibold text-white shadow-[0_10px_18px_-12px_rgba(18,62,177,0.7)]">
+											{initials}
+										</div>
+										<div className="min-w-0 flex-1">
+											<p className="truncate text-sm font-semibold text-slate-900">{displayName}</p>
+											<div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
+												<UserRound className="h-3.5 w-3.5 text-slate-400" />
+												<span className="truncate">{displayName}</span>
+											</div>
+											<div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
+												<Mail className="h-3.5 w-3.5 text-slate-400" />
+												<span className="truncate">{displayEmail || 'No email available'}</span>
+											</div>
+										</div>
+									</div>
+
+								<button
+									type="button"
+									onClick={handleLogout}
+									className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#123eb1] px-3 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0f3597]"
+								>
+									<LogOut className="h-4 w-4" />
+									Logout
+								</button>
+							</div>
+							</div>
+						) : null}
+					</div>
+				</div>
+			</div>
+		</header>
+	);
+}

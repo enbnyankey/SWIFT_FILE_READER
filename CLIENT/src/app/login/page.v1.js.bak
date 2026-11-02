@@ -1,0 +1,467 @@
+"use client";
+
+import { Suspense, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  AlertCircle,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  FileText,
+  Loader2,
+  Lock,
+  ShieldCheck,
+  User,
+} from 'lucide-react';
+import { API_BASE_URL, setAuthSession } from '../../lib/api';
+
+// useSearchParams needs a Suspense boundary for Next.js production builds.
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginContent />
+    </Suspense>
+  );
+}
+
+function LoginContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [form, setForm] = useState({ usernameOrEmail: '', password: '' });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [xauthLoading, setXauthLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [capsLockOn, setCapsLockOn] = useState(false);
+
+  useEffect(() => {
+    const jwtToken = String(searchParams.get('authToken') || '').trim();
+    const xauthToken = String(searchParams.get('token') || '').trim();
+
+    if (!jwtToken && !xauthToken) {
+      return;
+    }
+
+    const finalizeLogin = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        if (jwtToken) {
+          const userRaw = searchParams.get('user');
+          let user = null;
+          if (userRaw) {
+            try {
+              user = JSON.parse(userRaw);
+            } catch (_) {
+              user = null;
+            }
+          }
+
+          setAuthSession(jwtToken, user);
+          router.replace('/');
+          return;
+        }
+
+        const response = await fetch(`${API_BASE_URL}/xauth/callback?token=${encodeURIComponent(xauthToken)}`);
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.errorMessage || 'XAuth login failed');
+        }
+
+        setAuthSession(data.token, data.user);
+        router.replace('/');
+      } catch (submitError) {
+        setError(submitError.message || 'XAuth login failed');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    finalizeLogin();
+  }, [router, searchParams]);
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setForm((current) => ({ ...current, [name]: value }));
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError('');
+    setLoading(true);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.errorMessage || 'Login failed');
+      }
+
+      setAuthSession(data.token, data.user);
+      router.replace('/');
+    } catch (submitError) {
+      setError(submitError.message || 'Login failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleXAuthLogin = () => {
+    if (!API_BASE_URL) {
+      setError('API base URL is not configured');
+      return;
+    }
+
+    setXauthLoading(true);
+    console.log('[XAUTH CLIENT] Redirecting user to XAuth initiate endpoint', {
+      apiBaseUrl: API_BASE_URL,
+    });
+    window.location.href = `${API_BASE_URL}/xauth/login`;
+  };
+
+  const detectCapsLock = (event) => {
+    if (typeof event.getModifierState === 'function') {
+      setCapsLockOn(event.getModifierState('CapsLock'));
+    }
+  };
+
+  const busy = loading || xauthLoading;
+
+  return (
+    <div className="min-h-screen bg-[#f5f6fb] lg:grid lg:grid-cols-[1.05fr_1fr]">
+      {/* ─────────── Brand panel ─────────── */}
+      <aside className="relative hidden overflow-hidden bg-[#00006b] px-12 py-10 text-white lg:flex lg:flex-col lg:justify-between xl:px-16">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(56,104,255,0.35),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(45,212,191,0.18),transparent_50%)]" />
+        <div className="login-dots pointer-events-none absolute inset-0 opacity-40" />
+        <div className="login-orb pointer-events-none absolute -right-24 top-1/3 h-72 w-72 rounded-full bg-[#3a5bff]/25 blur-3xl" />
+
+        <div className="relative flex items-center gap-3 login-rise" style={{ animationDelay: '60ms' }}>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20">
+            <FileText className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-lg font-semibold leading-tight">MX File Monitor</p>
+            <p className="text-xs text-white/55">MT / MX outgoing payments</p>
+          </div>
+        </div>
+
+        <div className="relative max-w-xl">
+          <h1 className="text-4xl font-semibold leading-[1.15] tracking-tight xl:text-5xl login-rise" style={{ animationDelay: '120ms' }}>
+            Every MT and MX message,{' '}
+            <span className="bg-linear-to-r from-[#8fb2ff] to-[#5eead4] bg-clip-text text-transparent">
+              accounted for.
+            </span>
+          </h1>
+          <p className="mt-5 max-w-md text-base leading-7 text-white/65 login-rise" style={{ animationDelay: '200ms' }}>
+            Monitor outgoing SWIFT files, follow every conversion, and print with confidence — all from one place.
+          </p>
+
+          <div className="mt-10 rounded-2xl border border-white/10 bg-white/4 p-5 backdrop-blur-sm login-rise" style={{ animationDelay: '280ms' }}>
+            <FlowVisual />
+            <ul className="mt-4 grid grid-cols-3 gap-3 text-xs">
+              <PipelineStep color="bg-[#5eead4]" label="Picked up" />
+              <PipelineStep color="bg-[#8fb2ff]" label="Converted" />
+              <PipelineStep color="bg-white/70" label="Printed" />
+            </ul>
+          </div>
+        </div>
+
+        <div className="relative flex items-center gap-4 text-xs text-white/50 login-rise" style={{ animationDelay: '360ms' }}>
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="h-3.5 w-3.5" /> Secured with Staff360 XAuth
+          </span>
+          <span className="h-3 w-px bg-white/20" />
+          <span>ISO 20022 ready</span>
+        </div>
+      </aside>
+
+      {/* ─────────── Sign-in panel ─────────── */}
+      <div className="flex min-h-screen items-center justify-center px-5 py-10 sm:px-8">
+        <div className="w-full max-w-[420px]">
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#000083] text-white">
+              <FileText className="h-5 w-5" />
+            </div>
+            <p className="text-lg font-semibold text-[#0b1435]">MX File Monitor</p>
+          </div>
+
+          <div className="rounded-2xl border border-[#e6e9f2] bg-white p-7 shadow-[0_24px_60px_-28px_rgba(0,0,107,0.28)] sm:p-9 login-rise" style={{ animationDelay: '100ms' }}>
+            <h2 className="text-[28px] font-semibold tracking-tight text-[#0b1435]">Welcome back</h2>
+            <p className="mt-1.5 text-sm text-[#667085]">Sign in to continue to your workspace.</p>
+
+            {error ? (
+              <div
+                key={error}
+                role="alert"
+                className="login-shake mt-6 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            ) : null}
+
+            <form className="mt-6 space-y-5" onSubmit={handleSubmit} noValidate>
+              <div>
+                <label htmlFor="usernameOrEmail" className="mb-1.5 block text-sm font-medium text-[#344054]">
+                  Username or email
+                </label>
+                <div className="login-field">
+                  <User className="h-4 w-4 shrink-0 text-[#98a2b3]" />
+                  <input
+                    id="usernameOrEmail"
+                    type="text"
+                    name="usernameOrEmail"
+                    autoComplete="username"
+                    placeholder="you@bank.com or username"
+                    className="h-full w-full bg-transparent text-sm text-[#0b1435] outline-none placeholder:text-[#a3abbd]"
+                    value={form.usernameOrEmail}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label htmlFor="password" className="text-sm font-medium text-[#344054]">
+                    Password
+                  </label>
+                  <Link href="/forgot-password" className="text-xs font-medium text-[#000083] hover:underline">
+                    Forgot password?
+                  </Link>
+                </div>
+                <div className="login-field">
+                  <Lock className="h-4 w-4 shrink-0 text-[#98a2b3]" />
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    name="password"
+                    autoComplete="current-password"
+                    placeholder="Enter your password"
+                    className="h-full w-full bg-transparent text-sm text-[#0b1435] outline-none placeholder:text-[#a3abbd]"
+                    value={form.password}
+                    onChange={handleChange}
+                    onKeyDown={detectCapsLock}
+                    onKeyUp={detectCapsLock}
+                    onBlur={() => setCapsLockOn(false)}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((current) => !current)}
+                    className="rounded-md p-1 text-[#98a2b3] transition-colors hover:bg-[#f2f4f9] hover:text-[#344054]"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                {capsLockOn ? (
+                  <p className="mt-1.5 text-xs font-medium text-amber-600">Caps Lock is on</p>
+                ) : null}
+              </div>
+
+              <button
+                type="submit"
+                disabled={busy}
+                className="group relative inline-flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-[#000083] text-sm font-semibold text-white shadow-[0_12px_24px_-12px_rgba(0,0,131,0.7)] transition-all duration-200 hover:bg-[#00006b] hover:shadow-[0_16px_30px_-12px_rgba(0,0,131,0.75)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                <span className="login-shine pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-linear-to-r from-transparent via-white/20 to-transparent" />
+                {loading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> Signing in…
+                  </>
+                ) : (
+                  <>
+                    Sign in
+                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  </>
+                )}
+              </button>
+
+              <div className="flex items-center gap-3 text-xs text-[#98a2b3]">
+                <span className="h-px flex-1 bg-[#eaecf2]" />
+                or continue with
+                <span className="h-px flex-1 bg-[#eaecf2]" />
+              </div>
+
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleXAuthLogin}
+                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#dfe3ee] bg-white text-sm font-semibold text-[#0b1435] transition-all duration-200 hover:border-[#c5cce0] hover:bg-[#f8f9fd] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {xauthLoading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin text-[#000083]" /> Redirecting to XAuth…
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck className="h-4 w-4 text-[#000083]" /> Staff360 (XAuth)
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
+
+          <p className="mt-6 text-center text-sm text-[#667085]">
+            Don&apos;t have an account?{' '}
+            <Link href="/signup" className="font-semibold text-[#000083] hover:underline">
+              Create one
+            </Link>
+          </p>
+          <p className="mt-3 text-center text-[11px] text-[#a3abbd]">
+            Protected system · Authorised users only
+          </p>
+        </div>
+      </div>
+
+      <style jsx global>{`
+        .login-field {
+          display: flex;
+          align-items: center;
+          gap: 0.625rem;
+          height: 3rem;
+          padding: 0 0.875rem;
+          border-radius: 0.75rem;
+          border: 1px solid #dfe3ee;
+          background: #fafbfe;
+          transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+        }
+        .login-field:hover {
+          border-color: #c5cce0;
+        }
+        .login-field:focus-within {
+          border-color: #000083;
+          background: #fff;
+          box-shadow: 0 0 0 4px rgba(0, 0, 131, 0.1);
+        }
+        .login-dots {
+          background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+          background-size: 22px 22px;
+          mask-image: linear-gradient(to bottom, black, transparent 85%);
+        }
+        .login-rise {
+          opacity: 0;
+          transform: translateY(12px);
+          animation: loginRise 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .login-orb {
+          animation: loginFloat 9s ease-in-out infinite;
+        }
+        .login-shake {
+          animation: loginShake 380ms ease-in-out;
+        }
+        .login-shine {
+          transform: skewX(-20deg);
+          transition: left 650ms ease;
+        }
+        .group:hover .login-shine {
+          left: 120%;
+        }
+        .login-ring {
+          transform-box: fill-box;
+          transform-origin: center;
+          animation: loginSpin 14s linear infinite;
+        }
+        @keyframes loginRise {
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        @keyframes loginFloat {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-18px); }
+        }
+        @keyframes loginShake {
+          0%, 100% { transform: translateX(0); }
+          20%, 60% { transform: translateX(-5px); }
+          40%, 80% { transform: translateX(5px); }
+        }
+        @keyframes loginSpin {
+          to { transform: rotate(360deg); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .login-rise,
+          .login-orb,
+          .login-shake,
+          .login-ring {
+            animation: none;
+            opacity: 1;
+            transform: none;
+          }
+        }
+      `}</style>
+    </div>
+  );
+}
+
+function PipelineStep({ color, label }) {
+  return (
+    <li className="flex items-center gap-2 rounded-lg bg-white/5 px-2.5 py-2 text-white/75">
+      <span className={`h-1.5 w-1.5 rounded-full ${color}`} />
+      {label}
+    </li>
+  );
+}
+
+const FLOW_PATHS = [
+  { id: 'login-flow-a', d: 'M140 52 C 172 52, 168 100, 194 100', begin: '0s', color: '#5eead4' },
+  { id: 'login-flow-b', d: 'M140 148 C 172 148, 168 100, 194 100', begin: '-1.2s', color: '#5eead4' },
+  { id: 'login-flow-c', d: 'M266 100 C 292 100, 288 52, 320 52', begin: '-0.6s', color: '#8fb2ff' },
+  { id: 'login-flow-d', d: 'M266 100 C 292 100, 288 148, 320 148', begin: '-1.8s', color: '#8fb2ff' },
+];
+
+function FlowNode({ x, y, title, caption }) {
+  return (
+    <g>
+      <rect x={x} y={y} width="120" height="48" rx="10" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.18)" />
+      <text x={x + 14} y={y + 21} fill="#fff" fontSize="13" fontWeight="600">{title}</text>
+      <text x={x + 14} y={y + 37} fill="rgba(255,255,255,0.5)" fontSize="10">{caption}</text>
+    </g>
+  );
+}
+
+function FlowVisual() {
+  return (
+    <svg viewBox="0 0 460 200" className="h-auto w-full" role="img" aria-label="MT messages converted to ISO 20022 MX messages">
+      {FLOW_PATHS.map((path) => (
+        <path
+          key={path.id}
+          id={path.id}
+          d={path.d}
+          fill="none"
+          stroke="rgba(255,255,255,0.22)"
+          strokeWidth="1.5"
+          strokeDasharray="3 5"
+        />
+      ))}
+
+      <FlowNode x={20} y={28} title="MT103" caption="Customer transfer" />
+      <FlowNode x={20} y={124} title="MT202" caption="FI transfer" />
+      <FlowNode x={320} y={28} title="pacs.008" caption="ISO 20022" />
+      <FlowNode x={320} y={124} title="pacs.009" caption="ISO 20022" />
+
+      <circle className="login-ring" cx="230" cy="100" r="44" fill="none" stroke="rgba(143,178,255,0.45)" strokeWidth="1.5" strokeDasharray="4 7" />
+      <circle cx="230" cy="100" r="34" fill="rgba(58,91,255,0.25)" stroke="rgba(255,255,255,0.25)" />
+      <text x="230" y="97" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="600">MT → MX</text>
+      <text x="230" y="111" textAnchor="middle" fill="rgba(255,255,255,0.55)" fontSize="9">convert</text>
+
+      {FLOW_PATHS.map((path) => (
+        <circle key={`${path.id}-dot`} r="3.5" fill={path.color}>
+          <animateMotion dur="2.4s" begin={path.begin} repeatCount="indefinite">
+            <mpath href={`#${path.id}`} />
+          </animateMotion>
+        </circle>
+      ))}
+    </svg>
+  );
+}

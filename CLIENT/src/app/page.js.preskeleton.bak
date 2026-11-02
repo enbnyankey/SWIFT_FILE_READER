@@ -1,0 +1,537 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import {
+  BarChart3, TrendingUp, CheckCircle, Clock, AlertCircle,
+  Activity, FileText, ArrowRightLeft, X, Search, ChevronDown
+} from 'lucide-react';
+import {
+  PieChart, Pie, BarChart, Bar, LineChart, Line,
+  XAxis, YAxis, CartesianGrid, Tooltip, Legend,
+  ResponsiveContainer, Cell, Area, AreaChart,
+} from 'recharts';
+import { API_BASE_URL, withAuthHeaders } from '../lib/api';
+import { useDashboardDate } from './components/DashboardDateContext';
+
+// ─── Constants ────────────────────────────────────────────────────────────────
+const STATUS_COLORS = {
+  success: '#10b981',
+  pending: '#fbbf24',
+  failed: '#f87171',
+};
+
+const statusConfig = {
+  total:   { label: "All Files",    color: "#64748b", bg: "#f1f5f9", text: "#334155", badge: "bg-slate-100 text-slate-600" },
+  success: { label: "Successful",   color: "#10b981", bg: "#ecfdf5", text: "#065f46", badge: "bg-emerald-100 text-emerald-700" },
+  pending: { label: "Pending",      color: "#f59e0b", bg: "#fffbeb", text: "#92400e", badge: "bg-amber-100 text-amber-700" },
+  failed:  { label: "Failed",       color: "#ef4444", bg: "#fef2f2", text: "#991b1b", badge: "bg-red-100 text-red-700" },
+};
+
+// ─── Shared Sub-Components ────────────────────────────────────────────────────
+
+const StatusDot = ({ status }) => {
+  const colors = { total: "#94a3b8", success: "#10b981", pending: "#f59e0b", failed: "#ef4444" };
+  return (
+    <span className="relative flex h-2 w-2">
+      {status !== "total" && (
+        <span
+          className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-60"
+          style={{ backgroundColor: colors[status] }}
+        />
+      )}
+      <span className="relative inline-flex rounded-full h-2 w-2" style={{ backgroundColor: colors[status] }} />
+    </span>
+  );
+};
+
+// ─── Modal ─────────────────────────────────────────────────────────────────────
+
+const Modal = ({ cardType, onClose, selectedDate }) => {
+  const [search, setSearch] = useState("");
+  const [sortDir, setSortDir] = useState("desc");
+  const [files, setFiles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const cfg = statusConfig[cardType];
+
+  useEffect(() => {
+    const fetchFiles = async () => {
+      try {
+        setLoading(true);
+        const dateParam = selectedDate ? `?date=${selectedDate}` : '';
+        
+        // Fetch both MX and MT files for the same date
+        const mxRes = await fetch(`${API_BASE_URL}/mx-reports/files-by-status-unified${dateParam}`, { headers: withAuthHeaders() });
+        const mtRes = await fetch(`${API_BASE_URL}/mtFileTransfer/files-by-status-unified${dateParam}`, { headers: withAuthHeaders() });
+        
+        const mxData = mxRes.ok ? await mxRes.json() : { data: {} };
+        const mtData = mtRes.ok ? await mtRes.json() : { data: {} };
+        
+        console.log("Fetched MX files data:", mxData);
+        console.log("Fetched MT files data:", mtData);
+        
+        let filesArray = [];
+        
+        if (cardType === 'total') {
+          filesArray = [
+            ...(mxData.data?.all_files || []),
+            ...(mtData.data?.all_files || [])
+          ];
+        } else if (cardType === 'success') {
+          filesArray = [
+            ...(mxData.data?.successful_files || []),
+            ...(mtData.data?.successful_files || [])
+          ];
+        } else if (cardType === 'pending') {
+          filesArray = [
+            ...(mxData.data?.pending_files || []),
+            ...(mtData.data?.pending_files || [])
+          ];
+        } else if (cardType === 'failed') {
+          filesArray = [
+            ...(mxData.data?.failed_files || []),
+            ...(mtData.data?.failed_files || [])
+          ];
+        }
+        
+        setFiles(filesArray);
+      } catch (error) {
+        console.error("Error fetching files:", error);
+        setFiles([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchFiles();
+  }, [cardType, selectedDate]);
+
+  const filtered = files.filter(f => {
+    const searchLower = search.toLowerCase();
+    return (
+      (f.name && f.name.toLowerCase().includes(searchLower)) ||
+      (f.id && f.id.toString().toLowerCase().includes(searchLower)) ||
+      (f.system && f.system.toLowerCase().includes(searchLower)) ||
+      (f.message_id && f.message_id.toLowerCase().includes(searchLower)) ||
+      (f.transaction_reference && f.transaction_reference.toLowerCase().includes(searchLower)) ||
+      (f.sender_account && f.sender_account.toLowerCase().includes(searchLower)) ||
+      (f.debtor_account && f.debtor_account.toLowerCase().includes(searchLower)) ||
+      (f.receiver_account && f.receiver_account.toLowerCase().includes(searchLower)) ||
+      (f.creditor_account && f.creditor_account.toLowerCase().includes(searchLower)) ||
+      (f.ordering_customer && f.ordering_customer.toLowerCase().includes(searchLower)) ||
+      (f.beneficiary_customer && f.beneficiary_customer.toLowerCase().includes(searchLower)) ||
+      (f.amount && f.amount.toLowerCase().includes(searchLower))
+    );
+  });
+
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = ""; };
+  }, []);
+
+  const icons = { total: FileText, success: CheckCircle, pending: Clock, failed: AlertCircle };
+  const Icon = icons[cardType];
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      style={{ backgroundColor: "rgba(15,23,42,0.7)", backdropFilter: "blur(4px)", animation: "fadeIn 0.2s ease" }}
+      onClick={e => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[85vh] flex flex-col overflow-hidden"
+        style={{ animation: "scaleIn 0.25s cubic-bezier(0.34,1.56,0.64,1)" }}
+      >
+        {/* Header */}
+        <div
+          className="flex items-center justify-between px-6 py-5 border-b border-slate-100"
+          style={{ background: `linear-gradient(135deg, ${cfg.bg} 0%, white 100%)` }}
+        >
+          <div className="flex items-center gap-4">
+            <div className="p-2.5 rounded-xl shadow-sm" style={{ backgroundColor: cfg.bg }}>
+              <Icon className="h-5 w-5" style={{ color: cfg.color }} />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900">{cfg.label} Files</h2>
+              <p className="text-sm text-slate-500">{filtered.length} of {files.length} records</p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all duration-150"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Toolbar */}
+        <div className="flex items-center gap-3 px-6 py-3 border-b border-slate-100 bg-slate-50/50">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search by name, ID, or system…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="w-full pl-9 pr-4 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent transition-all"
+            />
+          </div>
+          <button
+            onClick={() => setSortDir(d => d === "asc" ? "desc" : "asc")}
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
+          >
+            Date <ChevronDown className={`h-3 w-3 transition-transform ${sortDir === "asc" ? "rotate-180" : ""}`} />
+          </button>
+        </div>
+
+        {/* Column Headers */}
+        <div className="flex items-center gap-4 px-5 py-2 bg-slate-50 border-b border-slate-100">
+          <div className="flex-1 text-xs font-semibold text-slate-400 uppercase tracking-wider">File</div>
+          <div className="hidden md:block w-32 text-xs font-semibold text-slate-400 uppercase tracking-wider">Transfer Ref</div>
+          <div className="hidden lg:block w-40 text-xs font-semibold text-slate-400 uppercase tracking-wider">Sender Account</div>
+          <div className="hidden lg:block w-40 text-xs font-semibold text-slate-400 uppercase tracking-wider">Receiver Account</div>
+          <div className="hidden lg:block w-24 bg-red-30 text-xs font-semibold text-slate-400 uppercase tracking-wider">Amount</div>
+          <div className="hidden md:block w-24 text-xs font-semibold text-slate-400 uppercase tracking-wider text-right">System</div>
+          <div className="hidden lg:block w-28 text-xs font-semibold text-slate-400 uppercase tracking-wider text-right">Time</div>
+          <div className="w-24 text-xs font-semibold text-slate-400 uppercase tracking-wider text-right">Status</div>
+        </div>
+
+        {/* File List */}
+        <div className="overflow-y-auto flex-1">
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-16 text-slate-400">
+              <div className="animate-spin h-6 w-6 mb-3 border-2 border-slate-300 border-t-blue-500 rounded-full"></div>
+              <p className="text-sm">Loading files…</p>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-slate-400">
+              <Search className="h-10 w-10 mb-3 opacity-30" />
+              <p className="text-sm">No files match your search</p>
+            </div>
+          ) : (
+            filtered.map((file, i) => (
+              <div key={file.id || i} className="group flex items-center gap-4 px-5 py-3.5 border-b border-slate-100 hover:bg-slate-50 transition-colors duration-150 text-sm">
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-slate-800 truncate">{file.name}</p>
+                </div>
+                <div className="hidden md:block w-32 text-slate-600 truncate text-xs">
+                  {file.message_id || file.transaction_reference || 'N/A'}
+                </div>
+                <div className="hidden lg:block w-40 text-slate-600 truncate text-xs">
+                  {file.sender_account || file.debtor_account || 'N/A'}
+                </div>
+                <div className="hidden lg:block w-40 text-slate-600 truncate text-xs">
+                  {file.receiver_account || file.creditor_account || 'N/A'}
+                </div>
+                <div className="hidden lg:block w-24 bg-red-30 text-slate-600 truncate text-xs">
+                  {file.amount || file.amount || 'N/A'}
+                </div>
+                <div className="hidden md:block w-24 text-slate-500 text-right text-xs">
+                  {file.system}
+                </div>
+                <div className="hidden lg:block w-32 text-slate-400 text-right text-xs">
+                  {file.created_at ? new Date(file.created_at).toLocaleString() : 'N/A'}
+                </div>
+                <div className="flex-shrink-0">
+                  <span className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full ${statusConfig[cardType].badge}`}>
+                    <StatusDot status={cardType} />
+                    {statusConfig[cardType].label}
+                  </span>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="px-6 py-3 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between">
+          <p className="text-xs text-slate-400">Showing {filtered.length} files · Last synced just now</p>
+          {/* <div className="flex gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">
+              <StatusDot status={cardType} />
+              Live
+            </span>
+          </div> */}
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes fadeIn  { from { opacity: 0 } to { opacity: 1 } }
+        @keyframes scaleIn { from { opacity: 0; transform: scale(0.94) translateY(8px) } to { opacity: 1; transform: scale(1) translateY(0) } }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-8px) } to { opacity: 1; transform: translateX(0) } }
+      `}</style>
+    </div>
+  );
+};
+
+// ─── StatCard ──────────────────────────────────────────────────────────────────
+
+const StatCard = ({ type, title, value, subtitle, onClick }) => {
+  const [hovered, setHovered] = useState(false);
+  const cfg = statusConfig[type];
+  const icons = { total: FileText, success: CheckCircle, pending: Clock, failed: AlertCircle };
+  const Icon = icons[type];
+
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className="group relative bg-white border rounded-xl p-6 text-left w-full transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer"
+      style={{
+        borderColor: "#e2e8f0",
+        boxShadow: hovered
+          ? `0 8px 30px -8px ${cfg.color}40, 0 2px 8px -2px rgba(0,0,0,0.08)`
+          : "0 1px 3px rgba(0,0,0,0.04)",
+        transform: hovered ? "translateY(-2px)" : "translateY(0)",
+        "--tw-ring-color": cfg.color,
+      }}
+    >
+      <div
+        className="absolute top-0 left-0 right-0 h-0.5 rounded-t-xl transition-all duration-300"
+        style={{ background: `linear-gradient(90deg, ${cfg.color}, transparent)`, opacity: hovered ? 1 : 0 }}
+      />
+
+      <div className="flex items-start justify-between mb-4">
+        <div className="flex-1">
+          <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">{title}</p>
+          <p
+            className="text-3xl font-bold tabular-nums transition-colors duration-200"
+            style={{ color: hovered ? cfg.color : type === "total" ? "#0f172a" : cfg.color }}
+          >
+            {value.toLocaleString()}
+          </p>
+        </div>
+        <div
+          className="p-2.5 rounded-xl transition-all duration-200"
+          style={{
+            backgroundColor: hovered ? cfg.color : cfg.bg,
+            transform: hovered ? "rotate(8deg) scale(1.05)" : "none",
+          }}
+        >
+          <Icon className="h-5 w-5 transition-colors duration-200" style={{ color: hovered ? "white" : cfg.color }} />
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-medium" style={{ color: type === "success" ? cfg.color : "#94a3b8" }}>
+          {subtitle}
+        </span>
+        <span
+          className="text-xs font-semibold flex items-center gap-1 transition-all duration-200"
+          style={{ color: cfg.color, opacity: hovered ? 1 : 0, transform: hovered ? "translateX(0)" : "translateX(-4px)" }}
+        >
+          View files →
+        </span>
+      </div>
+    </button>
+  );
+};
+
+// ─── Main Export ──────────────────────────────────────────────────────────────
+
+export default function OverviewPage() {
+  const [mxStats, setMxStats] = useState(null);
+  const [mtStats, setMtStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [activeModal, setActiveModal] = useState(null);
+  const { selectedDate } = useDashboardDate();
+
+  useEffect(() => {
+    const fetchAllStats = async () => {
+      setLoading(true);
+      try {
+        const dateParam = selectedDate ? `?date=${selectedDate}` : '';
+        const mxResponse = await fetch(`${API_BASE_URL}/mx-reports/dashboard-stats${dateParam}`, { headers: withAuthHeaders() });
+        const mxData = mxResponse.ok ? await mxResponse.json() : null;
+        const mtResponse = await fetch(`${API_BASE_URL}/mtFileTransfer/dashboard-stats${dateParam}`, { headers: withAuthHeaders() });
+        const mtData = mtResponse.ok ? await mtResponse.json() : null;
+        console.log("Fetched MX stats:", mxData);
+        setMxStats(mxData?.data);
+
+        setMtStats(mtData?.data);
+      } catch (error) {
+        console.error('❌ Error fetching stats:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchAllStats();
+  }, [selectedDate]);
+
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  }
+
+  const combinedStats = {
+    totalFiles:      (mxStats?.totals?.total_files || 0) + (mtStats?.totals?.total_files || 0),
+    successfulFiles: (mxStats?.moved_files_today?.total_moved_files || 0) + (mtStats?.daily_stats?.moved?.successful_moves || 0),
+    pendingFiles:    (mxStats?.totals?.pending_print || 0) + (mtStats?.totals?.pending_print || 0),
+    failedFiles:     (mxStats?.daily_stats?.moved?.failed_moves || 0) + (mtStats?.daily_stats?.moved?.failed_moves || 0),
+  };
+
+  const mxChartData = [
+    { name: 'Printed',   value: mxStats?.totals?.printed_files || 0,              color: STATUS_COLORS.success },
+    { name: 'Pending',   value: mxStats?.totals?.pending_print || 0,              color: STATUS_COLORS.pending },
+    { name: 'Failed',    value: mxStats?.totals?.failed_prints || 0,              color: STATUS_COLORS.failed  },
+  ];
+
+  const mtChartData = [
+    { name: 'Successful', value: mtStats?.daily_stats?.moved?.successful_moves || 0, color: STATUS_COLORS.success },
+    { name: 'Pending',    value: mtStats?.totals?.pending_print || 0,                color: STATUS_COLORS.pending },
+    { name: 'Failed',     value: mtStats?.daily_stats?.moved?.failed_moves || 0,     color: STATUS_COLORS.failed  },
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-50 px-3">
+      <div className="max-w-[1600px] mx-auto py-4">
+        {/* Statistics Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+          <StatCard type="total" title="Total Files" value={combinedStats.totalFiles} subtitle="Across both systems" onClick={() => setActiveModal("total")} />
+          <StatCard type="success" title="Successful Moves" value={combinedStats.successfulFiles} subtitle={`${combinedStats.totalFiles > 0 ? ((combinedStats.successfulFiles / combinedStats.totalFiles) * 100).toFixed(1) : 0}% success rate`} onClick={() => setActiveModal("success")} />
+          <StatCard type="pending" title="Pending Prints" value={combinedStats.pendingFiles} subtitle="Awaiting processing" onClick={() => setActiveModal("pending")} />
+          <StatCard type="failed" title="Failed Transfers" value={combinedStats.failedFiles} subtitle="Requires attention" onClick={() => setActiveModal("failed")} />
+        </div>
+
+        {/* System Charts */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* MX System */}
+          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+            <div className="bg-gradient-to-r from-blue-700 to-blue-900 px-6 py-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-white/10 rounded-lg backdrop-blur-sm">
+                  <FileText className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-white">Outgoing MX System</h3>
+                  <p className="text-blue-100 text-sm">Message Transfer Reports</p>
+                </div>
+              </div>
+            </div>
+            <div className="p-6">
+              <div className="space-y-3 mb-6">
+                <div className="flex items-center justify-between p-3 bg-teal-50 rounded-lg border border-teal-100">
+                  <span className="text-sm font-medium text-slate-700">Total MX Files</span>
+                  <span className="text-xl font-semibold text-emerald-700">{(mxStats?.totals?.total_files || 0).toLocaleString()}</span>
+                </div>
+                <div className="flex items-center justify-between p-3 bg-emerald-50 rounded-lg border border-emerald-100">
+                  <span className="text-sm font-medium text-slate-700">Succesful</span>
+                  <span className="text-xl font-semibold text-emerald-700">{(mxStats?.daily_stats?.moved?.successful_moves || 0).toLocaleString()}</span>
+                </div>
+                <div className="flex items-center justify-between p-3 bg-amber-50 rounded-lg border border-amber-100">
+                  <span className="text-sm font-medium text-slate-700">Pending</span>
+                  <span className="text-xl font-semibold text-amber-700">{(mxStats?.totals?.pending_print || 0).toLocaleString()}</span>
+                </div>
+                <div className="flex items-center justify-between p-3 bg-red-50 rounded-lg border border-red-100">
+                  <span className="text-sm font-medium text-slate-700">Failed</span>
+                  <span className="text-xl font-semibold text-red-700">{(mxStats?.totals?.failed_prints || 0).toLocaleString()}</span>
+                </div>
+              </div>
+              {/* <ResponsiveContainer width="100%" height={200}>
+                <PieChart>
+                  <Pie data={mxChartData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={2} dataKey="value">
+                    {mxChartData.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer> */}
+                <div className="text-md font-semibold text-slate-500 mb-4">Activity Overview</div>
+                <ResponsiveContainer width="100%" height={200}>
+                <AreaChart data={mxChartData}>
+                  <defs>
+                    <linearGradient id="colorPrinted" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={STATUS_COLORS.success} stopOpacity={0.8}/>
+                      <stop offset="95%" stopColor={STATUS_COLORS.success} stopOpacity={0.1}/>
+                    </linearGradient>
+                    <linearGradient id="colorPending" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={STATUS_COLORS.pending} stopOpacity={0.8}/>
+                      <stop offset="95%" stopColor={STATUS_COLORS.pending} stopOpacity={0.1}/>
+                    </linearGradient>
+                    <linearGradient id="colorFailed" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={STATUS_COLORS.failed} stopOpacity={0.8}/>
+                      <stop offset="95%" stopColor={STATUS_COLORS.failed} stopOpacity={0.1}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis dataKey="name" stroke="#94a3b8" />
+                  <YAxis stroke="#94a3b8" allowDecimals={false} />
+                  <Tooltip contentStyle={{ backgroundColor: "#1e293b", border: "none", borderRadius: "8px", color: "#f1f5f9" }} />
+                  <Area type="monotone" dataKey="value" stroke={STATUS_COLORS.success} fill="url(#colorPrinted)" name="Printed" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* MT System */}
+          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+            <div className="bg-gradient-to-r from-purple-700 to-purple-900 px-6 py-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-white/10 rounded-lg backdrop-blur-sm">
+                  <ArrowRightLeft className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-white">Outgoing MT System</h3>
+                  <p className="text-purple-100 text-sm">File Transfer Operations</p>
+                </div>
+              </div>
+            </div>
+            <div className="p-6">
+              <div className="space-y-3 mb-6">
+                <div className="flex items-center justify-between p-3 bg-emerald-50 rounded-lg border border-emerald-100">
+                  <span className="text-sm font-medium text-slate-700">Total MT Files</span>
+                  <span className="text-xl font-semibold text-emerald-700">{(mtStats?.totals?.total_files || 0).toLocaleString()}</span>
+                </div>
+                <div className="flex items-center justify-between p-3 bg-emerald-50 rounded-lg border border-emerald-100">
+                  <span className="text-sm font-medium text-slate-700">Successful</span>
+                  <span className="text-xl font-semibold text-emerald-700">{(mtStats?.daily_stats?.moved?.successful_moves || 0).toLocaleString()}</span>
+                </div>
+                <div className="flex items-center justify-between p-3 bg-amber-50 rounded-lg border border-amber-100">
+                  <span className="text-sm font-medium text-slate-700">Pending</span>
+                  <span className="text-xl font-semibold text-amber-700">{(mtStats?.totals?.pending_print || 0).toLocaleString()}</span>
+                </div>
+                <div className="flex items-center justify-between p-3 bg-red-50 rounded-lg border border-red-100">
+                  <span className="text-sm font-medium text-slate-700">Failed</span>
+                  <span className="text-xl font-semibold text-red-700">{(mtStats?.daily_stats?.moved?.failed_moves || 0).toLocaleString()}</span>
+                </div>
+              </div>
+              {/* <ResponsiveContainer width="100%" height={200}>
+                <PieChart>
+                  <Pie data={mtChartData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={2} dataKey="value">
+                    {mtChartData.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer> */}
+              <div className="text-md font-semibold text-slate-500 mb-4">Activity Overview</div>
+              <ResponsiveContainer width="100%" height={200}>
+                <AreaChart data={mtChartData}>
+                  <defs>
+                    <linearGradient id="colorSuccessful" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={STATUS_COLORS.success} stopOpacity={0.8}/>
+                      <stop offset="95%" stopColor={STATUS_COLORS.success} stopOpacity={0.1}/>
+                    </linearGradient>
+                    <linearGradient id="colorMtPending" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={STATUS_COLORS.pending} stopOpacity={0.8}/>
+                      <stop offset="95%" stopColor={STATUS_COLORS.pending} stopOpacity={0.1}/>
+                    </linearGradient>
+                    <linearGradient id="colorMtFailed" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={STATUS_COLORS.failed} stopOpacity={0.8}/>
+                      <stop offset="95%" stopColor={STATUS_COLORS.failed} stopOpacity={0.1}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis dataKey="name" stroke="#94a3b8" />
+                  <YAxis stroke="#94a3b8" allowDecimals={false}/>
+                  <Tooltip contentStyle={{ backgroundColor: "#1e293b", border: "none", borderRadius: "8px", color: "#f1f5f9" }} />
+                  <Area type="monotone" dataKey="value" stroke={STATUS_COLORS.success} fill="url(#colorSuccessful)" name="Successful" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Modal */}
+      {activeModal && <Modal cardType={activeModal} onClose={() => setActiveModal(null)} selectedDate={selectedDate} />}
+    </div>
+  );
+}

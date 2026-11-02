@@ -1,0 +1,51 @@
+=================================================================
+                    SWIFT PAYMENT ADVICE
+                    TRANSACTION DETAILS
+=================================================================
+
+1. MESSAGE INFORMATION
+-----------------------------------------------------------------
+   Message ID            : FTPOPYT250927457
+   Instruction ID        : FTPOPYT250927457
+   End-to-End ID         : FTPOPYT250927457
+
+2. ORDERING CUSTOMER (DEBTOR)
+-----------------------------------------------------------------
+   Name                  : LONESTAR COMMUNICATION CORP.
+   Account               : 0711201249201
+   BIC                   : GNERLRLMXXX
+
+3. SENDING BANK
+-----------------------------------------------------------------
+   BIC                   : GNERLRLMXXX
+   Name                  : N/A
+
+4. CORRESPONDENT BANK
+-----------------------------------------------------------------
+   BIC                   : N/A
+   Name                  : N/A
+   Settlement Date      : 2025-09-27
+
+5. BENEFICIARY (CREDITOR)
+-----------------------------------------------------------------
+   Name                  : SAYAN JALLAH
+   Account               : 0310203117902
+   Narration            : TEST TWO
+
+6. RECEIVING BANK
+-----------------------------------------------------------------
+   BIC                   : CRASGB2LXXX
+   Name                  : N/A
+
+7. TRANSACTION DETAILS
+-----------------------------------------------------------------
+   IntrBkSttlmt Currency : USD
+   IntrBkSttlmt Amount   : 5400
+   Instructed Amount     : 5400
+   Instructed Currency   : USD
+
+=================================================================
+   Created At            : 2026-09-22T15:43:33 +01:00
+   FILE NAME             : payment_advice_FTPOPYT250927457.txt
+   PRINT TIMESTAMP       : 2026-11-02T08:54:54.709Z
+=================================================================

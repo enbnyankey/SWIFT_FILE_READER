@@ -1,0 +1,54 @@
+[STARTUP] Folder size cache cleared
+Γ£à Server running on http://localhost:5000
+[WATCHER] Starting MT File Watcher initialization...
+Γ£à Connected to database
+[WATCHER] Database query returned 2 active configurations
+[WATCHER] Found active configurations:
+  - MT File paths: C:\Users\SD-G-LT-01\Desktop\Print\PrintSource
+  - MT FILES: C:\Users\SD-G-LT-01\Desktop\Print\PrintSource
+[WATCHER] Setting up watcher for: MT File paths
+[WATCHER]   Source Path: C:\Users\SD-G-LT-01\Desktop\Print\PrintSource
+[WATCHER]   allowed_extensions from DB type: object
+[WATCHER]   allowed_extensions from DB value: [ 'txt', 'mt' ]
+[WATCHER]   Allowed Extensions: txt, mt
+[WATCHER] Γ£ô Source folder exists
+[WATCHER] Γ£ô Watching folder: MT File paths
+
+[WATCHER] Setting up watcher for: MT FILES
+[WATCHER]   Source Path: C:\Users\SD-G-LT-01\Desktop\Print\PrintSource
+[WATCHER]   allowed_extensions from DB type: object
+[WATCHER]   allowed_extensions from DB value: []
+[WATCHER]   Allowed Extensions: txt, mt
+[WATCHER] Γ£ô Source folder exists
+[WATCHER] Γ£ô Watching folder: MT FILES
+
+
+Γ£ô [WATCHER] MT File Watcher initialized successfully, watching 2 source folder(s)
+
+[Startup Automation] Will start in 3000ms...
+[Startup Automation] Starting automated conversion and printing...
+[Startup Automation] Configuration:
+  Source Path: C:\Users\SD-G-LT-01\Music\newprint\source
+  Destination Path: C:\Users\SD-G-LT-01\Music\newprint\destinatiom
+  Backup Enabled: true
+  Backup Path: C:\Users\SD-G-LT-01\Music\newprint\backup
+  Auto-Print Enabled: true
+  Printer URL: 10.25.0.12
+[Startup Automation] Processing files...
+Transfer Ref (config): null, Source: C:\Users\SD-G-LT-01\Music\newprint\source
+Dest: C:\Users\SD-G-LT-01\Music\newprint\destinatiom, Sender (config): null, Receiver (config): null
+Backup: C:\Users\SD-G-LT-01\Music\newprint\backup
+Step 1: Validating paths...
+[RemotePathValidator.validatePath] Validating path: "C:\Users\SD-G-LT-01\Music\newprint\source", Received pathType: "local", Processed pathType: "LOCAL"
+[RemotePathValidator.validatePath] Validating path: "C:\Users\SD-G-LT-01\Music\newprint\destinatiom", Received pathType: "local", Processed pathType: "LOCAL"
+[RemotePathValidator.validatePath] Validating path: "C:\Users\SD-G-LT-01\Music\newprint\backup", Received pathType: "local", Processed pathType: "LOCAL"
+All paths validated successfully
+Step 2: Listing files to transfer...
+No files found to transfer in: C:\Users\SD-G-LT-01\Music\newprint\source
+[Startup Automation] Startup automation completed.
+
+≡ƒÆí Manual Trigger Options:
+   API: POST http://localhost:5000/batchSwiftMessagesConversion/triggerConversionAndPrint
+   Test Page: Open test-button.html in your browser
+
+[Startup Automation] Γ¥î No files found to transfer in: C:\Users\SD-G-LT-01\Music\newprint\source

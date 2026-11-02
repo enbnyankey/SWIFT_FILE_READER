@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8" ?><Saa:DataPDU xmlns:Saa="urn:swift:saa:xsd:saa.2.0" xmlns:Sw="urn:swift:snl:ns.Sw" xmlns:SwInt="urn:swift:snl:ns.SwInt" xmlns:SwGbl="urn:swift:snl:ns.SwGbl" xmlns:SwSec="urn:swift:snl:ns.SwSec"><Saa:Revision>2.0.13</Saa:Revision><Saa:Header><Saa:Message><Saa:SenderReference>OBOFAUS3NXXX0082511240123248-06$251124491717636</Saa:SenderReference><Saa:MessageIdentifier>pacs.008.001.08</Saa:MessageIdentifier><Saa:Format>MX</Saa:Format><Saa:SubFormat>Output</Saa:SubFormat><Saa:Sender><Saa:DN>ou=xxx,o=bofaus3n,o=swift</Saa:DN><Saa:FullName><Saa:X1>BOFAUS3NXXX</Saa:X1><Saa:X2>xxx</Saa:X2></Saa:FullName></Saa:Sender><Saa:Receiver><Saa:DN>ou=xxx,o=slcbslfr,o=swift</Saa:DN><Saa:FullName><Saa:X1>SLCBSLFRXXX</Saa:X1><Saa:X2>xxx</Saa:X2></Saa:FullName></Saa:Receiver><Saa:InterfaceInfo><Saa:UserReference>2511240123248-06</Saa:UserReference><Saa:MessageCreator>SWIFTNetInterface</Saa:MessageCreator><Saa:MessageContext>Original</Saa:MessageContext><Saa:MessageNature>Financial</Saa:MessageNature><Saa:Sumid>16DBE75EE2B0FBFB</Saa:Sumid></Saa:InterfaceInfo><Saa:NetworkInfo><Saa:Priority>Normal</Saa:Priority><Saa:IsPossibleDuplicate>false</Saa:IsPossibleDuplicate><Saa:Service>swift.finplus</Saa:Service><Saa:Network>SWIFTNet</Saa:Network><Saa:SessionNr>001117</Saa:SessionNr><Saa:SeqNr>000004953</Saa:SeqNr><Saa:TransactionData><Saa:TransactionDataResult>Success</Saa:TransactionDataResult></Saa:TransactionData><Saa:TranslatedResult>Partial</Saa:TranslatedResult><Saa:TranslationResultDetails>TranslationInfo version 1.0.0.1
+{
+	"errors": [
+		{
+			"code": "TRAK",
+			"message": "IGNORED.T0000M Input content is ignored.\r\nValue '20' has been dropped.\r\nInput path: Document/FIToFICstmrCdtTrf/CdtTrfTxInf/IntrBkSttlmDt",
+			"path": "MT103CORE"
+		},
+		{
+			"code": "TRAK",
+			"message": "IGNORED.T0000M Input content is ignored.\r\nValue '&lt;SttlmPrty&gt;NORM&lt;/SttlmPrty&gt;' has been dropped.\r\nInput path: Document/FIToFICstmrCdtTrf/CdtTrfTxInf/SttlmPrty",
+			"path": "MT103CORE"
+		},
+		{
+			"code": "TRAK",
+			"message": "IGNORED.T0000M Input content is ignored.\r\nValue '&lt;Agt&gt;&lt;FinInstnId&gt;&lt;BICFI&gt;BOFAUS3NXXX&lt;/BICFI&gt;&lt;/FinInstnId&gt;&lt;/Agt&gt;' has been dropped.\r\nInput path: Document/FIToFICstmrCdtTrf/CdtTrfTxInf/ChrgsInf/Agt",
+			"path": "MT103CORE"
+		},
+		{
+			"code": "TRAK",
+			"message": "IGNORED.T0000M Input content is ignored.\r\nValue '&lt;LEI&gt;MP6I5ZYZBEU3UXPYFY54&lt;/LEI&gt;' has been dropped.\r\nInput path: Document/FIToFICstmrCdtTrf/GrpHdr/SttlmInf/InstdRmbrsmntAgt/FinInstnId/LEI",
+			"path": "MT103CORE"
+		},
+		{
+			"code": "TRAK",
+			"message": "IGNORED.T0000M Input content is ignored.\r\nValue '&lt;CtryOfRes&gt;SL&lt;/CtryOfRes&gt;' has been dropped.\r\nInput path: Document/FIToFICstmrCdtTrf/CdtTrfTxInf/Cdtr/CtryOfRes",
+			"path": "MT103CORE"
+		},
+		{
+			"code": "TRAK",
+			"message": "IGNORED.T0000M Input content is ignored.\r\nValue '&lt;LEI&gt;AD6GFRVSDT01YPT1CS68&lt;/LEI&gt;' has been dropped.\r\nInput path: Document/FIToFICstmrCdtTrf/CdtTrfTxInf/PrvsInstgAgt1/FinInstnId/LEI",
+			"path": "MT103CORE"
+		}
+	]
+}
+</Saa:TranslationResultDetails><Saa:SWIFTNetNetworkInfo><Saa:RequestType>pacs.008.001.08</Saa:RequestType><Saa:RequestSubtype>swift.cbprplus.03</Saa:RequestSubtype><Saa:SWIFTRef>swi99998-2025-11-24T02:06:12.1664.938168Z</Saa:SWIFTRef><Saa:SNLRef>SNL99998-2025-11-24T02:06:12.1712.869537Z</Saa:SNLRef><Saa:Reference>146a3d36-c8da-41f0-bb19-ab9c6ab6785a</Saa:Reference><Saa:SnFQueueName>slcbslfr_finplus</Saa:SnFQueueName><Saa:SnFInputTime>0402:2025-11-24T02:06:12</Saa:SnFInputTime><Saa:SnFDeliveryTime>2025-11-24T08:30:27Z</Saa:SnFDeliveryTime><Saa:ValidationDescriptor><SwInt:ValResult>Success</SwInt:ValResult></Saa:ValidationDescriptor><Saa:TSInfoForReceiver>FPO/FALSE POSITIVE</Saa:TSInfoForReceiver></Saa:SWIFTNetNetworkInfo></Saa:NetworkInfo><Saa:SecurityInfo><Saa:SWIFTNetSecurityInfo><Saa:SignatureResult>Success</Saa:SignatureResult><Saa:SignatureValue><SwSec:Signature><SwSec:SignedInfo><Sw:Reference><Sw:DigestValue>/o7Rz4R1ch/7ZYhn6uyc/9UO/zVUMIARlBZIthAUbHo=</Sw:DigestValue></Sw:Reference></SwSec:SignedInfo><SwSec:SignatureValue>PEMF@Proc-Type: 4,MIC-ONLY
+Content-Domain: RFC822
+EntrustFile-Version: 2.0
+Originator-DN: cn=%1,cn=live,ou=transaction-signing,ou=transactionmanager,o=swift,o=swift
+Orig-SN: 1740290302
+MIC-Info: SHA256, RSA,
+ ZsWC7bZpzw2J5Ey/2V5S/ndBGQVKcY8iccokoeoTZEFKehGE4Stg3LiEnWFIZaY5
+ Xa0EIaQwhSoYG3/8EjlQUK05ZaMz5KlKDUA2bI5mpPUyjOvKRlVVYPwPz/oXUDMi
+ J35MwspNt9JEnA6chq/r26xd/vjdhCTJU5Tki2r2cnK84yqbO+LhLy2LW4nhx/Gl
+ 3+Y+XNIIRGJOi5w8WVAwfIG9u5kJY5Sg/sAh29z7Z9p5Dmvonrlf0gQ9o6aqUvAO
+ R5EP1JzAZIA5AEH3qwYdO8Y0npxkATvJom6RnKadTTKpJHOfwtYxwAtNsHiPxwT1
+ KXJw9sxPBIu1bnsdlBBkTA==
+</SwSec:SignatureValue><SwSec:KeyInfo><SwSec:SignDN>cn=%1,cn=live,ou=transaction-signing,ou=transactionmanager,o=swift,o=swift</SwSec:SignDN><SwSec:CertPolicyId>1.3.21.6.3.10.200.4</SwSec:CertPolicyId></SwSec:KeyInfo><SwSec:Manifest><Sw:Reference><Sw:DigestRef>TRD</Sw:DigestRef><Sw:DigestValue>DWH/7ilKAtPS9bspbpgbdJQF8OrXzDFnp/eD3XBDiVQ=</Sw:DigestValue></Sw:Reference><Sw:Reference><Sw:DigestRef>Sw.IARequestHeader</Sw:DigestRef><Sw:DigestValue>T1Qk3xvQdjFA9KY6uQYAIefZaYjH8jWxsBKD/tHRQp8=</Sw:DigestValue></Sw:Reference><Sw:Reference><Sw:DigestRef>Sw.RequestPayload and RND</Sw:DigestRef><Sw:DigestValue>R68Xq6bw1DYGcv3k/5Mf9ElH65T2mvWGJ3iJP0FDx2k=</Sw:DigestValue></Sw:Reference></SwSec:Manifest><Sw:Object><Sw:RND>S3oyRFdsOk9nKnZwME5MIkU2emU=</Sw:RND></Sw:Object></SwSec:Signature><SwSec:Signature><SwSec:SignedInfo><Sw:Reference><Sw:DigestValue>wwvxD3Yt3z7AmcpNfYFNWtXZ/C48JvK0VgcNW3+EKv4=</Sw:DigestValue></Sw:Reference></SwSec:SignedInfo><SwSec:SignatureValue>PEMF@Proc-Type: 4,MIC-ONLY
+Content-Domain: RFC822
+EntrustFile-Version: 2.0
+Originator-DN: cn=%8,cn=sfm,o=swift,o=swift
+Orig-SN: 1759653711
+MIC-Info: SHA256, RSA,
+ VknTMpV5orLI+vQoBUklMbID6JljsfbpWel0vt/64NApYtSm/kUTTWfTM17nBSHH
+ XtNpoHBw/XfPOVT1VP35QFIJvuH4gaPoqBsqOh7hWSUr6vivINRPyHm1OMGQ/cQ/
+ 8AYbdPohCNhDtk5R8cuTAT6VrS3pbOVZHtatU81qmu8duXQ4CjcMZIj6gIfvoZ06
+ M30HSReqBxljDFBOWf+f84BUYJ1VdIslmP8qSnWfTVNvw5JfHcGH/M0pRut4f7SV
+ YXC9kbsO2NkIzJ/FrkUK3TCN47hD/VCgIscbaKUS7h90Wq5y5vjDnkSzARj8TPRB
+ uZH6NcyDgGxg1CxioygMWQ==
+</SwSec:SignatureValue><SwSec:KeyInfo><SwSec:SignDN>cn=%8,cn=sfm,o=swift,o=swift</SwSec:SignDN><SwSec:CertPolicyId>1.3.21.6.3.10.100.3</SwSec:CertPolicyId></SwSec:KeyInfo><SwSec:Manifest><Sw:Reference><Sw:DigestRef>TRD</Sw:DigestRef><Sw:DigestValue>DWH/7ilKAtPS9bspbpgbdJQF8OrXzDFnp/eD3XBDiVQ=</Sw:DigestValue></Sw:Reference><Sw:Reference><Sw:DigestRef>Sw.IARequestHeader</Sw:DigestRef><Sw:DigestValue>T1Qk3xvQdjFA9KY6uQYAIefZaYjH8jWxsBKD/tHRQp8=</Sw:DigestValue></Sw:Reference><Sw:Reference><Sw:DigestRef>Sw.RequestPayload and RND</Sw:DigestRef><Sw:DigestValue>R68Xq6bw1DYGcv3k/5Mf9ElH65T2mvWGJ3iJP0FDx2k=</Sw:DigestValue></Sw:Reference><Sw:Reference><Sw:DigestRef>Translated MT</Sw:DigestRef><Sw:DigestValue>6iwStLjHaWPt4rtH5uXb4Fu48WuaLVOjcempBPB1XxA=</Sw:DigestValue></Sw:Reference></SwSec:Manifest><Sw:Object><Sw:RND>S3oyRFdsOk9nKnZwME5MIkU2emU=</Sw:RND></Sw:Object></SwSec:Signature></Saa:SignatureValue></Saa:SWIFTNetSecurityInfo></Saa:SecurityInfo><Saa:ExpiryDateTime>20251214083026</Saa:ExpiryDateTime></Saa:Message></Saa:Header><Saa:Body><head:AppHdr xmlns:head="urn:iso:std:iso:20022:tech:xsd:head.001.001.02"><head:Fr><head:FIId><head:FinInstnId><head:BICFI>BOFAUS3NXXX</head:BICFI></head:FinInstnId></head:FIId></head:Fr><head:To><head:FIId><head:FinInstnId><head:BICFI>SLCBSLFRXXX</head:BICFI></head:FinInstnId></head:FIId></head:To><head:BizMsgIdr>2025112400123248-006</head:BizMsgIdr><head:MsgDefIdr>pacs.008.001.08</head:MsgDefIdr><head:BizSvc>swift.cbprplus.03</head:BizSvc><head:CreDt>2025-11-23T21:05:37-05:00</head:CreDt></head:AppHdr><pacs:Document xmlns:pacs="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"><pacs:FIToFICstmrCdtTrf><pacs:GrpHdr><pacs:MsgId>2025112400123248-006</pacs:MsgId><pacs:CreDtTm>2025-11-23T21:05:37-05:00</pacs:CreDtTm><pacs:NbOfTxs>1</pacs:NbOfTxs><pacs:SttlmInf><pacs:SttlmMtd>COVE</pacs:SttlmMtd><pacs:InstdRmbrsmntAgt><pacs:FinInstnId><pacs:BICFI>MIDLGB22XXX</pacs:BICFI><pacs:LEI>MP6I5ZYZBEU3UXPYFY54</pacs:LEI></pacs:FinInstnId></pacs:InstdRmbrsmntAgt></pacs:SttlmInf></pacs:GrpHdr><pacs:CdtTrfTxInf><pacs:PmtId><pacs:InstrId>2025112400123248</pacs:InstrId><pacs:EndToEndId>9606484</pacs:EndToEndId><pacs:UETR>7cba05d9-c772-4ad9-9993-4f18138519e4</pacs:UETR></pacs:PmtId><pacs:PmtTpInf><pacs:SvcLvl><pacs:Cd>G001</pacs:Cd></pacs:SvcLvl><pacs:CtgyPurp><pacs:Prtry>CTRC</pacs:Prtry></pacs:CtgyPurp></pacs:PmtTpInf><pacs:IntrBkSttlmAmt Ccy="USD">11475.00</pacs:IntrBkSttlmAmt><pacs:IntrBkSttlmDt>2025-11-24</pacs:IntrBkSttlmDt><pacs:SttlmPrty>NORM</pacs:SttlmPrty><pacs:InstdAmt Ccy="USD">11500.00</pacs:InstdAmt><pacs:ChrgBr>SHAR</pacs:ChrgBr><pacs:ChrgsInf><pacs:Amt Ccy="USD">25.00</pacs:Amt><pacs:Agt><pacs:FinInstnId><pacs:BICFI>BOFAUS3NXXX</pacs:BICFI></pacs:FinInstnId></pacs:Agt></pacs:ChrgsInf><pacs:PrvsInstgAgt1><pacs:FinInstnId><pacs:BICFI>PNCCUS33XXX</pacs:BICFI><pacs:LEI>AD6GFRVSDT01YPT1CS68</pacs:LEI></pacs:FinInstnId></pacs:PrvsInstgAgt1><pacs:PrvsInstgAgt2><pacs:FinInstnId><pacs:ClrSysMmbId><pacs:ClrSysId><pacs:Cd>USABA</pacs:Cd></pacs:ClrSysId><pacs:MmbId>043000096</pacs:MmbId></pacs:ClrSysMmbId></pacs:FinInstnId></pacs:PrvsInstgAgt2><pacs:InstgAgt><pacs:FinInstnId><pacs:BICFI>BOFAUS3NXXX</pacs:BICFI><pacs:LEI>B4TYDEB6GKMZO031MB27</pacs:LEI></pacs:FinInstnId></pacs:InstgAgt><pacs:InstdAgt><pacs:FinInstnId><pacs:BICFI>SLCBSLFRXXX</pacs:BICFI></pacs:FinInstnId></pacs:InstdAgt><pacs:Dbtr><pacs:Nm>THE FIRST CHURCH OF CHRIST,</pacs:Nm><pacs:PstlAdr><pacs:AdrLine>75 MAIN STREET,FARMINGTON CT</pacs:AdrLine><pacs:AdrLine>06032-2274</pacs:AdrLine><pacs:AdrLine>US</pacs:AdrLine></pacs:PstlAdr></pacs:Dbtr><pacs:DbtrAcct><pacs:Id><pacs:Othr><pacs:Id>3300948376</pacs:Id></pacs:Othr></pacs:Id></pacs:DbtrAcct><pacs:DbtrAgt><pacs:FinInstnId><pacs:Nm>THOMASTON SAVINGS BANK</pacs:Nm><pacs:PstlAdr><pacs:AdrLine>203 MAIN STREET</pacs:AdrLine><pacs:AdrLine>THOMASTON,CT,06787,US</pacs:AdrLine></pacs:PstlAdr></pacs:FinInstnId></pacs:DbtrAgt><pacs:DbtrAgtAcct><pacs:Id><pacs:Othr><pacs:Id>0011077650663</pacs:Id></pacs:Othr></pacs:Id></pacs:DbtrAgtAcct><pacs:CdtrAgt><pacs:FinInstnId><pacs:BICFI>SLCBSLFRXXX</pacs:BICFI></pacs:FinInstnId></pacs:CdtrAgt><pacs:Cdtr><pacs:Nm>Hope Day School Building Account</pacs:Nm><pacs:PstlAdr><pacs:AdrLine>1 Gerber Lane off Mountain Cut</pacs:AdrLine><pacs:AdrLine>Freetown</pacs:AdrLine><pacs:AdrLine>SL</pacs:AdrLine></pacs:PstlAdr><pacs:CtryOfRes>SL</pacs:CtryOfRes></pacs:Cdtr><pacs:CdtrAcct><pacs:Id><pacs:Othr><pacs:Id>003001113795140184</pacs:Id></pacs:Othr></pacs:Id></pacs:CdtrAcct><pacs:InstrForNxtAgt><pacs:InstrInf>/REF/9606484</pacs:InstrInf></pacs:InstrForNxtAgt><pacs:RmtInf><pacs:Ustrd>/RFB/9606484//Donation</pacs:Ustrd></pacs:RmtInf></pacs:CdtTrfTxInf></pacs:FIToFICstmrCdtTrf></pacs:Document><!-- {1:F01SLCBSLFRXXXX0000000000}{2:O1030330251124BOFAUS3NXXXX00000000002511240830N}{3:{111:001}{121:7cba05d9-c772-4ad9-9993-4f18138519e4}{433:/FPO/FALSE POSITIVE}}{4:^~:20:2025112400123248^~:23B:CRED^~:32A:251124USD11475,^~:33B:USD11500,^~:50K:/3300948376^~THE FIRST CHURCH OF CHRIST,^~75 MAIN STREET,FARMINGTON CT^~06032-2274^~US^~:52D:/0011077650663^~THOMASTON SAVINGS BANK^~203 MAIN STREET^~THOMASTON,CT,06787,US^~:54A:MIDLGB22XXX^~:57A:SLCBSLFRXXX^~:59:/003001113795140184^~Hope Day School Building Account^~1 Gerber Lane off Mountain Cut^~Freetown^~SL^~:70:/ROC/9606484///URI//RFB/9606484//Do^~nation^~:71A:SHA^~:71F:USD25,^~:72:/CATPURP/CTRC^~/REF/9606484^~/INS/PNCCUS33XXX^~/INS/USABA043000096^~:77B:/BENEFRES/SL^~-}{5:{CHK:D359EFCD8073}} --><!-- TranslationResult=TRAK --><!-- TranslationInfo version 1.0.0.1
+{
+	"errors": [
+		{
+			"code": "TRAK",
+			"message": "IGNORED.T0000M Input content is ignored.\r\nValue '20' has been dropped.\r\nInput path: Document/FIToFICstmrCdtTrf/CdtTrfTxInf/IntrBkSttlmDt",
+			"path": "MT103CORE"
+		},
+		{
+			"code": "TRAK",
+			"message": "IGNORED.T0000M Input content is ignored.\r\nValue '<SttlmPrty>NORM</SttlmPrty>' has been dropped.\r\nInput path: Document/FIToFICstmrCdtTrf/CdtTrfTxInf/SttlmPrty",
+			"path": "MT103CORE"
+		},
+		{
+			"code": "TRAK",
+			"message": "IGNORED.T0000M Input content is ignored.\r\nValue '<Agt><FinInstnId><BICFI>BOFAUS3NXXX</BICFI></FinInstnId></Agt>' has been dropped.\r\nInput path: Document/FIToFICstmrCdtTrf/CdtTrfTxInf/ChrgsInf/Agt",
+			"path": "MT103CORE"
+		},
+		{
+			"code": "TRAK",
+			"message": "IGNORED.T0000M Input content is ignored.\r\nValue '<LEI>MP6I5ZYZBEU3UXPYFY54</LEI>' has been dropped.\r\nInput path: Document/FIToFICstmrCdtTrf/GrpHdr/SttlmInf/InstdRmbrsmntAgt/FinInstnId/LEI",
+			"path": "MT103CORE"
+		},
+		{
+			"code": "TRAK",
+			"message": "IGNORED.T0000M Input content is ignored.\r\nValue '<CtryOfRes>SL</CtryOfRes>' has been dropped.\r\nInput path: Document/FIToFICstmrCdtTrf/CdtTrfTxInf/Cdtr/CtryOfRes",
+			"path": "MT103CORE"
+		},
+		{
+			"code": "TRAK",
+			"message": "IGNORED.T0000M Input content is ignored.\r\nValue '<LEI>AD6GFRVSDT01YPT1CS68</LEI>' has been dropped.\r\nInput path: Document/FIToFICstmrCdtTrf/CdtTrfTxInf/PrvsInstgAgt1/FinInstnId/LEI",
+			"path": "MT103CORE"
+		}
+	]
+}
+ --></Saa:Body></Saa:DataPDU>

@@ -1,0 +1,51 @@
+=================================================================
+                    SWIFT PAYMENT ADVICE
+                    TRANSACTION DETAILS
+=================================================================
+
+1. MESSAGE INFORMATION
+-----------------------------------------------------------------
+   Message ID            : FTPOLRR250314376
+   Instruction ID        : N/A
+   End-to-End ID         : N/A
+
+2. ORDERING CUSTOMER (DEBTOR)
+-----------------------------------------------------------------
+   Name                  : N/A
+   Account               : N/A
+   BIC                   : N/A
+
+3. SENDING BANK
+-----------------------------------------------------------------
+   BIC                   : GNERLRLMXXX
+   Name                  : N/A
+
+4. CORRESPONDENT BANK
+-----------------------------------------------------------------
+   BIC                   : N/A
+   Name                  : N/A
+   Settlement Date      : N/A
+
+5. BENEFICIARY (CREDITOR)
+-----------------------------------------------------------------
+   Name                  : N/A
+   Account               : N/A
+   Narration            : N/A
+
+6. RECEIVING BANK
+-----------------------------------------------------------------
+   BIC                   : CBLRLRLMXXX
+   Name                  : N/A
+
+7. TRANSACTION DETAILS
+-----------------------------------------------------------------
+   IntrBkSttlmt Currency : N/A
+   IntrBkSttlmt Amount   : N/A
+   Instructed Amount     : N/A
+   Instructed Currency   : N/A
+
+=================================================================
+   Created At            : 2026-02-26T17:45:35+00:00
+   FILE NAME             : payment_advice_noInstrId_1793610412569.txt
+   PRINT TIMESTAMP       : 2026-11-02T09:06:52.569Z
+=================================================================

@@ -1,0 +1,131 @@
+<?xml version="1.0"?>
+<Saa:DataPDU xmlns:Saa="urn:swift:saa:xsd:saa.2.0" xmlns:Sw="urn:swift:snl:ns.Sw" xmlns:SwInt="urn:swift:snl:ns.SwInt" xmlns:SwGbl="urn:swift:snl:ns.SwGbl" xmlns:SwSec="urn:swift:snl:ns.SwSec">
+<Saa:Revision>2.0.14</Saa:Revision>
+ <Saa:Header>
+  <Saa:Message>
+   <Saa:SenderReference>IGNERLRLMXXX008$26092200000098</Saa:SenderReference>
+   <Saa:MessageIdentifier>pacs.008.001.08</Saa:MessageIdentifier>
+   <Saa:Format>MX</Saa:Format>
+   <Saa:SubFormat>Input</Saa:SubFormat>
+   <Saa:Sender>
+    <Saa:DN>ou=xxx,o=gnerlrlm,o=swift</Saa:DN>
+    <Saa:FullName>
+     <Saa:X1>GNERLRLMXXX</Saa:X1>
+     <Saa:X2>xxx</Saa:X2>
+    </Saa:FullName>
+   </Saa:Sender>
+   <Saa:Receiver>
+    <Saa:DN>ou=xxx,o=004,o=swift</Saa:DN>
+    <Saa:FullName>
+     <Saa:X1>004XXXXXXXX</Saa:X1>
+     <Saa:X2>xxx</Saa:X2>
+    </Saa:FullName>
+   </Saa:Receiver>
+   <Saa:NetworkInfo>
+     <Saa:Priority>Normal</Saa:Priority>
+     <Saa:IsPossibleDuplicate>false</Saa:IsPossibleDuplicate>
+     <Saa:Service>bog.rtgs</Saa:Service>
+     <Saa:SWIFTNetNetworkInfo>
+      <Saa:RequestType>pacs.008.001.08</Saa:RequestType>
+      <Saa:RequestSubtype>swift.iap.02</Saa:RequestSubtype>
+      <Saa:Reference>7fe7941e-a45a-4878-ac48-5c6bd1b5e1e3</Saa:Reference>
+       <Saa:IsPossibleDuplicateResponse>false</Saa:IsPossibleDuplicateResponse>
+     </Saa:SWIFTNetNetworkInfo>
+    </Saa:NetworkInfo> 
+    <Saa:ExpiryDateTime>20260927184445</Saa:ExpiryDateTime>
+  </Saa:Message>
+ </Saa:Header>
+ <Saa:Body>
+  <head:AppHdr xmlns:head="urn:iso:std:iso:20022:tech:xsd:head.001.001.02">
+    <head:Fr>
+      <head:FIId>
+        <head:FinInstnId>
+          <head:BICFI>GNERLRLMXXX</head:BICFI>
+        </head:FinInstnId>
+      </head:FIId>
+    </head:Fr>
+    <head:To>
+      <head:FIId>
+        <head:FinInstnId>
+          <head:BICFI>004XXXXXXXX</head:BICFI>
+        </head:FinInstnId>
+      </head:FIId>
+    </head:To>
+    <head:BizMsgIdr>FTPOLRR260922472</head:BizMsgIdr>
+    <head:MsgDefIdr>pacs.008.001.08</head:MsgDefIdr>
+    <head:BizSvc>swift.iap.02</head:BizSvc>
+    <head:CreDt>2026-09-22T19:44:45 +01:00</head:CreDt>
+  </head:AppHdr>
+  <pacs:Document xmlns:pacs="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08">
+    <pacs:FIToFICstmrCdtTrf>
+      <pacs:GrpHdr>
+        <pacs:MsgId>FTPOLRR260922472</pacs:MsgId>
+        <pacs:CreDtTm>2026-09-22T19:44:45 +01:00</pacs:CreDtTm>
+        <pacs:NbOfTxs>1</pacs:NbOfTxs>
+        <pacs:SttlmInf>
+          <pacs:SttlmMtd>INDA</pacs:SttlmMtd>
+        </pacs:SttlmInf>
+      </pacs:GrpHdr>
+      <pacs:CdtTrfTxInf>
+        <pacs:PmtId>
+          <pacs:InstrId>FTPOLRR260922472</pacs:InstrId>
+          <pacs:EndToEndId>FTPOLRR260922472</pacs:EndToEndId>
+          <pacs:UETR>7fe7941e-a45a-4878-ac48-5c6bd1b5e1e3</pacs:UETR> 
+        </pacs:PmtId>
+        <pacs:IntrBkSttlmAmt Ccy="USD">12</pacs:IntrBkSttlmAmt>
+        <pacs:IntrBkSttlmDt>2026-09-22</pacs:IntrBkSttlmDt>
+        <pacs:InstdAmt Ccy="USD">12</pacs:InstdAmt>
+        <pacs:ChrgBr>SHAR</pacs:ChrgBr>
+        <pacs:InstgAgt>
+         <pacs:FinInstnId>
+          <pacs:BICFI>GNERLRLMXXX</pacs:BICFI>
+         </pacs:FinInstnId>
+        </pacs:InstgAgt>
+        <pacs:InstdAgt>
+         <pacs:FinInstnId>
+          <pacs:BICFI>004XXXXXXXX</pacs:BICFI>
+         </pacs:FinInstnId>
+        </pacs:InstdAgt>
+        <pacs:Dbtr>
+         <pacs:Nm>ORANGE MONEY LIBERIA</pacs:Nm>
+        <pacs:PstlAdr>
+          <pacs:AdrLine></pacs:AdrLine>
+        </pacs:PstlAdr>
+        </pacs:Dbtr>
+        <pacs:DbtrAcct>
+         <pacs:Id>
+          <pacs:Othr>
+           <pacs:Id>00911205290005</pacs:Id>
+          </pacs:Othr>
+         </pacs:Id>
+        </pacs:DbtrAcct>
+        <pacs:DbtrAgt>
+         <pacs:FinInstnId>
+          <pacs:BICFI>GNERLRLMXXX</pacs:BICFI>
+         </pacs:FinInstnId>
+        </pacs:DbtrAgt>
+        <pacs:CdtrAgt>
+         <pacs:FinInstnId>
+          <pacs:BICFI>004</pacs:BICFI>
+         </pacs:FinInstnId>
+        </pacs:CdtrAgt>
+        <pacs:Cdtr><pacs:Nm>PRINCESS T DORBOR</pacs:Nm>
+        <pacs:PstlAdr>
+          <pacs:AdrLine></pacs:AdrLine>
+        </pacs:PstlAdr>
+        </pacs:Cdtr>
+        <pacs:CdtrAcct>
+         <pacs:Id>
+          <pacs:Othr>
+           <pacs:Id>00411306959401</pacs:Id>
+          </pacs:Othr>
+         </pacs:Id>
+        </pacs:CdtrAcct>
+        <pacs:RmtInf>
+         <pacs:Ustrd>Local Bank Transfer              </pacs:Ustrd>
+        </pacs:RmtInf>
+      </pacs:CdtTrfTxInf>
+    </pacs:FIToFICstmrCdtTrf>
+  </pacs:Document>
+ </Saa:Body>
+</Saa:DataPDU>
