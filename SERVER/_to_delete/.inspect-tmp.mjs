@@ -1,0 +1,11 @@
+import 'dotenv/config';
+import pg from 'pg';
+const c = new pg.Client({ host: process.env.DB_HOST.trim(), port: +process.env.DB_PORT || 5432, user: process.env.DB_USER.trim(), password: process.env.DB_PASSWORD, database: process.env.DB_NAME.trim() });
+await c.connect();
+const q = async (s) => (await c.query(s)).rows;
+console.log('functions', (await q(`select n.nspname||'.'||p.proname||'/'||p.prokind::text k from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname not in ('pg_catalog','information_schema') and not exists (select 1 from pg_depend d where d.objid=p.oid and d.deptype='e')`)).map(r=>r.k).join(', '));
+console.log('sequences', (await q(`select schemaname||'.'||sequencename s from pg_sequences where schemaname not in ('pg_catalog')`)).map(r=>r.s).join(', '));
+console.log('triggers', (await q(`select tgname, tgrelid::regclass t from pg_trigger where not tgisinternal`)).map(r=>r.t+':'+r.tgname).join(', '));
+console.log('types', (await q(`select n.nspname||'.'||t.typname n, t.typtype from pg_type t join pg_namespace n on n.oid=t.typnamespace where n.nspname not in ('pg_catalog','information_schema','pg_toast') and t.typtype in ('e','d','c') and (t.typtype<>'c' or exists(select 1 from pg_class cl where cl.oid=t.typrelid and cl.relkind='c'))`)).map(r=>r.n+'/'+r.typtype).join(', '));
+console.log('owner', await q(`select pg_get_userbyid(datdba) o, pg_encoding_to_char(encoding) e, datcollate from pg_database where datname=current_database()`));
+await c.end();

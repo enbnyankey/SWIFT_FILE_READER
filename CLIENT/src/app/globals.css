@@ -200,3 +200,7 @@ body {
   from { transform: translateX(32px); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
 }
+
+/* Hide a scrollbar but keep scrolling (date-range months bar) */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

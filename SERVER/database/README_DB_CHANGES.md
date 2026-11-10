@@ -29,3 +29,17 @@ Next steps:
 
 - Add unit/integration tests and run migrations in a dev database to validate behavior.
 - Optionally, add a migration system (e.g., knex/migrate) if desired.
+
+# Setting up the database on a new machine (one step)
+
+1. Install PostgreSQL and make sure the service is running.
+2. In `SERVER\.env` set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` for the new server.
+3. Run `npm install` in `SERVER` (once), then double-click **`setup-database.bat`**
+   (or run `npm run db:setup`).
+
+It creates `DB_NAME` if it doesn't exist and loads `database/schema/full_schema.sql`
+(all 26 tables, sequences, functions, constraints, indexes and triggers). Structure only, no data.
+Safe to run again: missing objects are added, existing ones and their data are left alone.
+
+To refresh `full_schema.sql` after changing the live database, double-click **`export-schema.bat`**
+(or `npm run db:export-schema`) on a machine whose `.env` points at that database. No pg_dump needed.

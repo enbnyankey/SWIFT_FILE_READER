@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import { API_BASE_URL, withAuthHeaders } from '../lib/api';
 import { useDashboardDate } from './components/DashboardDateContext';
+import { formatRange } from './components/DateRangePicker';
 import { DashboardSkeleton, TableSkeleton } from './components/Skeletons';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -281,6 +282,7 @@ const greetingFor = (date) => {
 
 const formatViewDate = (isoDate) => {
   if (!isoDate) return '';
+  if (isoDate.includes('..')) return formatRange(isoDate);
   const [year, month, day] = isoDate.split('-').map(Number);
   return new Date(year, month - 1, day).toLocaleDateString(undefined, {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',

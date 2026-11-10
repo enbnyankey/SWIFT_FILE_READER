@@ -9,6 +9,7 @@ import { initiatePrintJob } from "../../utilities/printJobInitiator.js";
 import { pgConnectionConfig } from "../../utilities/pgConnectionConfig.js";
 import { getPrintersForInternalUse } from "../../controllers/tbPrinterController.js"
 import { normalizePrinterUrl } from "../printer/printerService.js";
+import { publishMxResult } from '../../utilities/liveEvents.js';
 
 
 const listAllFilesInDirectory = async (directoryPath, fileExtensions = []) => {
@@ -494,6 +495,15 @@ export const automatedFileTransferWithBackupAndAudit = async (config) => {
     } = config;
 
     const results = [];
+    // Record each file's result and announce it live in the web app.
+    const pushResult = (fileResult) => {
+        pushResult(fileResult);
+        try {
+            publishMxResult(fileResult);
+        } catch (_) {
+            /* notifications must never break processing */
+        }
+    };
     let swiftMessageInfo = null; // Initialize with null or an object with default null properties
 
     console.log(`Transfer Ref (config): ${transferReference}, Source: ${sourcePath}`);
@@ -612,7 +622,7 @@ export const automatedFileTransferWithBackupAndAudit = async (config) => {
                         fileResult.error = `Backup failed: ${backupResult.error}`;
                         fileResult.message = backupResult.message;
                         console.error(`Backup failed for ${fileName}, skipping file`);
-                        results.push(fileResult);
+                        pushResult(fileResult);
                         continue;
                     }
 
@@ -628,7 +638,7 @@ export const automatedFileTransferWithBackupAndAudit = async (config) => {
                     fileResult.error = `Move failed: ${moveResult.error}`;
                     fileResult.message = moveResult.message;
                     console.error(`Move failed for ${fileName}`);
-                    results.push(fileResult);
+                    pushResult(fileResult);
                     continue;
                 }
 
@@ -875,7 +885,7 @@ export const automatedFileTransferWithBackupAndAudit = async (config) => {
                 }
             }
 
-            results.push(fileResult);
+            pushResult(fileResult);
         }
 
         // Summary

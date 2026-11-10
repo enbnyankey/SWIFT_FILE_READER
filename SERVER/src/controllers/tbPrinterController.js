@@ -242,3 +242,57 @@ export const testPrinterConnection = async (req, res) => {
     });
   }
 };
+
+// ─────────── Print a real test page (Setup > Automation > Print test page) ───────────
+export const printTestPage = async (req, res) => {
+  const printerUrl = normalizePrinterUrl(req.body?.printerUrl);
+  if (!printerUrl) return res.status(400).json({ errorMessage: 'Enter a printer address first.' });
+  const { default: PDFDocument } = await import('pdfkit');
+  const { sendFileToPrinter } = await import('../services/printer/printerService.js');
+  const os = await import('os');
+  const file = path.join(os.tmpdir(), `mxfm-test-page-${Date.now()}.pdf`);
+  try {
+    const printedAt = new Date();
+    const by = req.auth?.username || 'admin';
+    // One A4 page: big title, details, and a box to check the print quality.
+    const buffer = await new Promise((resolve, reject) => {
+      const doc = new PDFDocument({ size: 'A4', margin: 56, info: { Title: 'MX File Monitor - printer test page' } });
+      const chunks = [];
+      doc.on('data', (c) => chunks.push(c));
+      doc.on('end', () => resolve(Buffer.concat(chunks)));
+      doc.on('error', reject);
+      doc.rect(56, 56, doc.page.width - 112, 6).fill('#000083');
+      doc.fillColor('#111827').font('Helvetica-Bold').fontSize(26).text('Printer test page', 56, 86);
+      doc.font('Helvetica').fontSize(12).fillColor('#4b5563').text('MX File Monitor', 56, 122);
+      doc.moveDown(2).fillColor('#111827').fontSize(12);
+      const rows = [
+        ['Printer address', printerUrl],
+        ['Printed at', printedAt.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'medium' })],
+        ['Requested by', by],
+        ['Server', os.hostname()],
+      ];
+      let y = 170;
+      rows.forEach(([k, v]) => {
+        doc.font('Helvetica-Bold').text(k, 56, y, { width: 150 });
+        doc.font('Helvetica').text(String(v), 210, y, { width: doc.page.width - 266 });
+        y += 24;
+      });
+      doc.font('Helvetica').fontSize(11).fillColor('#374151').text(
+        'If you can read this page clearly, the printer is set up correctly and MX File Monitor can print payment advices to it.',
+        56, y + 16, { width: doc.page.width - 112 },
+      );
+      doc.rect(56, y + 70, doc.page.width - 112, 1).fill('#d1d5db');
+      doc.end();
+    });
+    await fs.writeFile(file, buffer);
+    const result = await sendFileToPrinter({ printerUrl, filePath: file, jobName: 'MX File Monitor test page', autoConvert: false });
+    const jobId = result?.['job-attributes-tag']?.['job-id'] ?? null;
+    console.log(`[PRINTER] Test page sent to ${printerUrl} by ${by}${jobId ? ` (job #${jobId})` : ''}`);
+    return res.status(200).json({ printed: true, printerUrl, jobId, status: result?.statusCode || null });
+  } catch (error) {
+    console.error(`[PRINTER] Test page to ${printerUrl} failed:`, error?.message || error);
+    return res.status(502).json({ printed: false, printerUrl, errorMessage: `The test page could not be printed on ${printerUrl}: ${error?.message || error}` });
+  } finally {
+    fs.unlink(file).catch(() => {});
+  }
+};

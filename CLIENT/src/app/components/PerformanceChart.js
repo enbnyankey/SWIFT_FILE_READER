@@ -1,14 +1,14 @@
 "use client";
 import React, { useState, useEffect } from "react"
 import {
-  AreaChart,
+  ComposedChart,
   Area,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  Legend,
 } from "recharts";
 import { API_BASE_URL, authFetch } from '../../lib/api';
 import { ChartSkeleton } from './Skeletons';
@@ -51,30 +51,45 @@ export default function PerformanceChart({ systemType = 'mx', stats = {}, viewDa
   if (!data.length) return <div className="flex h-[300px] items-center justify-center"><EmptyState icon={LineChartIcon} title="No data available" text="Analytics appear once files are processed for this period." /></div>;
 
   const accent = systemType === 'mx' ? '#1d3fd8' : '#7c3aed';
+  const SERIES = [
+    { key: 'total', name: 'Total files', color: accent },
+    { key: 'pending', name: 'Pending prints', color: '#f59e0b' },
+    { key: 'failed', name: 'Failed prints', color: '#ef4444' },
+  ];
+  const sums = SERIES.map((s) => ({ ...s, value: data.reduce((n, row) => n + (Number(row[s.key]) || 0), 0) }));
+  const hourly = String(data[0]?.date || '').includes('T');
 
   return (
-    <div className="h-[300px]">
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-          <defs>
-            <linearGradient id={`perfPrinted-${systemType}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#10b981" stopOpacity={0.28} />
-              <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-            </linearGradient>
-            <linearGradient id={`perfTotal-${systemType}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={accent} stopOpacity={0.25} />
-              <stop offset="95%" stopColor={accent} stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid vertical={false} stroke="#eef1f6" />
-          <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} />
-          <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} />
-          <Tooltip contentStyle={{ borderRadius: 6, border: '1px solid #e2e8f0', boxShadow: '0 12px 30px -16px rgba(15,23,42,0.35)', fontSize: 12 }} />
-          <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} iconType="circle" iconSize={8} />
-          <Area type="monotone" dataKey="total" stroke={accent} strokeWidth={2.5} fillOpacity={1} fill={`url(#perfTotal-${systemType})`} name="Total Files" />
-          <Area type="monotone" dataKey="printed" stroke="#10b981" strokeWidth={2.5} fillOpacity={1} fill={`url(#perfPrinted-${systemType})`} name="Printed Files" />
-        </AreaChart>
-      </ResponsiveContainer>
+    <div>
+      <div className="mb-3 flex flex-wrap gap-2">
+        {sums.map((s) => (
+          <span key={s.key} className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs">
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: s.color }} />
+            <span className="text-slate-500">{s.name}</span>
+            <span className="font-semibold tabular-nums text-slate-900">{s.value.toLocaleString()}</span>
+          </span>
+        ))}
+        <span className="ml-auto self-center text-[11px] text-slate-400">{hourly ? 'By hour' : 'By day'}</span>
+      </div>
+      <div className="h-[300px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+            <defs>
+              <linearGradient id={`perfTotal-${systemType}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor={accent} stopOpacity={0.22} />
+                <stop offset="95%" stopColor={accent} stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} stroke="#eef1f6" />
+            <XAxis dataKey={data[0]?.label ? 'label' : 'date'} axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} minTickGap={16} />
+            <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} />
+            <Tooltip contentStyle={{ borderRadius: 6, border: '1px solid #e2e8f0', boxShadow: '0 12px 30px -16px rgba(15,23,42,0.35)', fontSize: 12 }} />
+            <Area type="monotone" dataKey="total" stroke={accent} strokeWidth={2.5} fillOpacity={1} fill={`url(#perfTotal-${systemType})`} name="Total files" dot={false} activeDot={{ r: 4 }} />
+            <Line type="monotone" dataKey="pending" stroke="#f59e0b" strokeWidth={2.5} name="Pending prints" dot={false} activeDot={{ r: 4 }} />
+            <Line type="monotone" dataKey="failed" stroke="#ef4444" strokeWidth={2.5} strokeDasharray="5 4" name="Failed prints" dot={false} activeDot={{ r: 4 }} />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 }

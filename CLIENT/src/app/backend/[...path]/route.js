@@ -47,6 +47,7 @@ async function forward(request, { params }) {
       duplex: hasBody ? 'half' : undefined,
       redirect: 'manual', // pass redirects (e.g. XAuth) straight back to the browser
       cache: 'no-store',
+      signal: request.signal, // stop the upstream call (e.g. the live event stream) when the browser disconnects
     });
   } catch (error) {
     const reason = error?.cause?.code || error?.cause?.message || error?.message || 'unknown error';

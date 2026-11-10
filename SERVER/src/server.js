@@ -25,6 +25,7 @@ import tbPrintPathsRoute from './routes/tbPrintPathsRoute.js';
 import systemRoute from './routes/systemRoute.js';
 import authRoute from './routes/authRoute.js';
 import authenticateToken from './middleware/auth.middleware.js';
+import requireAdmin, { adminForChanges } from './middleware/requireAdmin.js';
 // import tbPrintPathsRoute from './routes/tb_printPathsRoute.js';
 import { encrypt, decrypt } from './utilities/encryptionService.js';
 import  mtFileTransferRoutes from './routes/mtFileTransferRoutes.js';
@@ -32,6 +33,7 @@ import mtFileWatcher from './services/mtFileWatcher.js';
 import mtPrintDestinationWatcher from './services/mtPrintDestinationWatcher.js';
 import reportsRoute from './routes/reportsRoute.js';
 import enquiryRoute from './routes/enquiryRoute.js';
+import eventsRoute from './routes/eventsRoute.js';
 // 
 const app = express();
 dotenv.config();
@@ -54,7 +56,7 @@ app.use(cors({
     credentials: true,
 }));
 
-app.use(bodyparser.json());
+app.use(bodyparser.json({ limit: '15mb' })); // room for table-to-PDF exports
 app.use(bodyparser.urlencoded({ extended: true }));
 
 // Waits for the database, retrying instead of exiting: the server runs under
@@ -80,22 +82,25 @@ app.use('/batchSwiftMessagesConversion', authenticateToken, batchSwiftMessagesCo
 app.use('/sendEmailNotifications', authenticateToken, sendEmailNotificationsRoute);
 app.use('/singleSwiftMessageConversion', authenticateToken, singleSwiftMessageConversionRoute);
 app.use('/tbNotifications', authenticateToken, tbNotificationsRoute);
-app.use('/tbScheduledPathAndTime', authenticateToken, tbScheduledPathAndTimeRoute);
+app.use('/tbScheduledPathAndTime', authenticateToken, adminForChanges, tbScheduledPathAndTimeRoute);
 app.use('/tbSwiftAuditLogs', authenticateToken, tbSwiftAuditLogsRoute);
 app.use('/tbSwiftConversions', authenticateToken, tbSwiftConversionsroute);
 app.use('/tbUserAuditLogs', authenticateToken, tbUserAuditLogRoute);
-app.use('/tbUsers', authenticateToken, tbUsersRoute);
+app.use('/tbUsers', authenticateToken, requireAdmin, tbUsersRoute); // user management: admins only
 app.use('/tbFileTransferAndAuditLog', authenticateToken, tbFileTransferAndAuditLogRoute);
 app.use('/printerFiles', authenticateToken, printerRoute);
 app.use('/mx-reports', authenticateToken, mxReportsRoute);
 app.use('/daily-transactions', authenticateToken, dailyTransactionsRoute);
 app.use('/moved-files', authenticateToken, movedFilesRoute);
-app.use('/tbPrinters', authenticateToken, tbPrintersRoute);
-app.use('/tbPrintPaths', authenticateToken, tbPrintPathsRoute);
+app.use('/tbPrinters', authenticateToken, adminForChanges, tbPrintersRoute); // Setup: changing printers is admin-only
+app.use('/tbPrintPaths', authenticateToken, adminForChanges, tbPrintPathsRoute); // Setup: changing MX folders is admin-only
 app.use('/system', authenticateToken, systemRoute);
+// Setup: changing MT folders is admin-only (the rest of /mtFileTransfer stays open to signed-in users)
+app.use(['/mtFileTransfer/createFolderPaths', '/mtFileTransfer/updateFolderPaths'], authenticateToken, requireAdmin);
 app.use('/mtFileTransfer', authenticateToken, mtFileTransferRoutes);
 app.use('/reports', authenticateToken, reportsRoute);
 app.use('/enquiry', authenticateToken, enquiryRoute);
+app.use('/events', authenticateToken, eventsRoute);
 
 
 // Unknown routes get a JSON 404 instead of Express's HTML page.

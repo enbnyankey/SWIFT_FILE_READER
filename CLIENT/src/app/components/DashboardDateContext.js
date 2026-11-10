@@ -13,6 +13,8 @@ export const DashboardDateContext = createContext({
 	setActivityDate: () => {},
 	backupDate: '',
 	setBackupDate: () => {},
+	dateRange: '',
+	setDateRange: () => {},
 });
 
 export const useDashboardDate = () => useContext(DashboardDateContext);

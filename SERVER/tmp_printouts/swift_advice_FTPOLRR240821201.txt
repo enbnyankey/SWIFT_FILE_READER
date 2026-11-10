@@ -1,0 +1,43 @@
+=================================================================
+                      SWIFT MESSAGE
+                    TRANSACTION DETAILS
+=================================================================
+
+1. MESSAGE INFORMATION
+-----------------------------------------------------------------
+   Message Type          : MT103
+   Transaction Reference : FTPOLRR240821201
+   Related Reference     : N/A
+
+2. VALUE DATE & AMOUNT
+-----------------------------------------------------------------
+   Value Date            : 240821
+   Currency              : KES
+   Amount                : 345,00
+
+3. ORDERING PARTY (DEBTOR)
+-----------------------------------------------------------------
+   Customer              : N/A
+   Institution           : N/A
+
+4. BENEFICIARY PARTY (CREDITOR)
+-----------------------------------------------------------------
+   Customer              : /01022002763401
+ALICE N. KOLLEH                  
+0554843884
+   Institution           : /C/1200110
+PHBXLRLM
+
+5. INTERMEDIARY INSTITUTIONS
+-----------------------------------------------------------------
+   Intermediary BIC      : N/A
+
+6. PAYMENT DETAILS
+-----------------------------------------------------------------
+   Remittance Info       : /RFB/TESTIKE
+   Charges               : SHA
+
+=================================================================
+   FILE NAME             : swift_advice_FTPOLRR240821201.txt
+   PRINT TIMESTAMP       : 2026-11-04T09:55:40.538Z
+=================================================================

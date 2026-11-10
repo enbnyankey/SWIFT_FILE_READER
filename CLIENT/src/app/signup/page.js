@@ -210,7 +210,7 @@ export default function SignupPage() {
                     <div className="grid gap-4 sm:grid-cols-2">
                       <Field label="First name" htmlFor="firstName">
                         <User className="lx-field-icon h-4 w-4 shrink-0" />
-                        <input
+                        <input suppressHydrationWarning
                           id="firstName"
                           name="firstName"
                           autoComplete="given-name"
@@ -222,7 +222,7 @@ export default function SignupPage() {
                       </Field>
                       <Field label="Last name" htmlFor="lastName">
                         <User className="lx-field-icon h-4 w-4 shrink-0" />
-                        <input
+                        <input suppressHydrationWarning
                           id="lastName"
                           name="lastName"
                           autoComplete="family-name"
@@ -236,7 +236,7 @@ export default function SignupPage() {
 
                     <Field label="Work email" htmlFor="email">
                       <Mail className="lx-field-icon h-4 w-4 shrink-0" />
-                      <input
+                      <input suppressHydrationWarning
                         id="email"
                         type="email"
                         name="email"
@@ -254,7 +254,7 @@ export default function SignupPage() {
                       hint={!form.userName && suggestedUserName ? `Leave blank to use “${suggestedUserName}”` : 'Optional — we’ll use your email name if blank'}
                     >
                       <AtSign className="lx-field-icon h-4 w-4 shrink-0" />
-                      <input
+                      <input suppressHydrationWarning
                         id="userName"
                         name="userName"
                         autoComplete="username"
@@ -267,7 +267,7 @@ export default function SignupPage() {
 
                     <Field label="Password" htmlFor="password">
                       <Lock className="lx-field-icon h-4 w-4 shrink-0" />
-                      <input
+                      <input suppressHydrationWarning
                         id="password"
                         type={showPassword ? 'text' : 'password'}
                         name="password"
@@ -277,7 +277,7 @@ export default function SignupPage() {
                         value={form.password}
                         onChange={handleChange}
                       />
-                      <button
+                      <button suppressHydrationWarning
                         type="button"
                         onClick={() => setShowPassword((current) => !current)}
                         className="rounded-md p-1.5 text-[#98a2b3] transition-colors hover:bg-[#eef1fb] hover:text-[#000083]"
@@ -319,7 +319,7 @@ export default function SignupPage() {
                       success={confirmPassword && !passwordsMismatch ? 'Passwords match' : ''}
                     >
                       <Lock className="lx-field-icon h-4 w-4 shrink-0" />
-                      <input
+                      <input suppressHydrationWarning
                         id="confirmPassword"
                         type={showPassword ? 'text' : 'password'}
                         name="confirmPassword"
@@ -331,7 +331,7 @@ export default function SignupPage() {
                       />
                     </Field>
 
-                    <button
+                    <button suppressHydrationWarning
                       type="submit"
                       disabled={busy}
                       className={`lx-primary group relative mt-2 inline-flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-md text-sm font-semibold text-white transition-all duration-300 active:scale-[0.99] disabled:cursor-not-allowed`}

@@ -4,7 +4,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { clearAuthSession, getAuthToken } from '../../lib/api';
 import { useDashboardDate } from './DashboardDateContext';
-import { CalendarDays, ChevronDown, LogOut, Mail, Menu, RotateCcw, UserRound } from 'lucide-react';
+import DateRangePicker, { todayIso } from './DateRangePicker';
+import NotificationBell from './NotificationBell';
+import RestartDialog from './RestartDialog';
+import { useRole } from '../../lib/useRole';
+import { ChevronDown, LogOut, RefreshCw, Mail, Menu, RotateCcw, UserRound } from 'lucide-react';
 
 const ROUTE_META = {
 	'/': {
@@ -124,6 +128,8 @@ export default function Navbar({ onMenuClick = () => {} }) {
 	const profileRef = useRef(null);
 	const [user, setUser] = useState(null);
 	const [profileOpen, setProfileOpen] = useState(false);
+	const [restartOpen, setRestartOpen] = useState(false);
+	const { isAdmin } = useRole();
 	const {
 		selectedDate,
 		setSelectedDate,
@@ -191,6 +197,8 @@ export default function Navbar({ onMenuClick = () => {} }) {
 			'/mtFiles': { date: mtDate, setDate: setMtDate },
 			'/activity': { date: activityDate, setDate: setActivityDate },
 			'/backup': { date: backupDate, setDate: setBackupDate },
+			'/enquiry': { date: backupDate, setDate: setBackupDate },
+			'/reports': { date: backupDate, setDate: setBackupDate },
 		}),
 		[
 			selectedDate,
@@ -206,7 +214,7 @@ export default function Navbar({ onMenuClick = () => {} }) {
 		],
 	);
 	const activeDateControl = dateStateByRoute[pathname] || null;
-	const today = new Date().toISOString().split('T')[0];
+	const today = todayIso();
 
 	const handleLogout = () => {
 		clearAuthSession();
@@ -245,19 +253,11 @@ export default function Navbar({ onMenuClick = () => {} }) {
 									<span className="hidden sm:inline">Back to today</span>
 								</button>
 							) : null}
-							<label className="flex h-10 items-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 sm:px-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition focus-within:border-[#000083] focus-within:ring-4 focus-within:ring-[#000083]/10 hover:border-slate-300">
-								<CalendarDays className="hidden h-4 w-4 text-slate-400 sm:block" />
-								<span className="sr-only">View data for</span>
-								<input
-									type="date"
-									value={activeDateControl.date}
-									onChange={(event) => activeDateControl.setDate(event.target.value)}
-									max={today}
-									className="w-[8.5rem] bg-transparent text-sm font-medium text-slate-800 outline-none sm:w-auto"
-								/>
-							</label>
+							<DateRangePicker value={activeDateControl.date || today} onChange={activeDateControl.setDate} maxDate={today} />
 						</div>
 					) : null}
+
+					<NotificationBell />
 
 					<div className="relative">
 						<button
@@ -295,6 +295,19 @@ export default function Navbar({ onMenuClick = () => {} }) {
 									</div>
 								</div>
 								<div className="border-t border-slate-100 p-2">
+{isAdmin ? (
+									<button
+										type="button"
+										onClick={() => {
+											setProfileOpen(false);
+											setRestartOpen(true);
+										}}
+										className="flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+									>
+										<RefreshCw className="h-4 w-4" />
+										Restart app
+									</button>
+									) : null}
 									<button
 										type="button"
 										onClick={handleLogout}
@@ -309,6 +322,7 @@ export default function Navbar({ onMenuClick = () => {} }) {
 					</div>
 				</div>
 			</div>
+			<RestartDialog open={restartOpen} onClose={() => setRestartOpen(false)} />
 		</header>
 	);
 }

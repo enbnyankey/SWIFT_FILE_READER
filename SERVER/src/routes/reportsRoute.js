@@ -2,6 +2,7 @@ import express from 'express';
 import { buildReport } from '../services/reports/reportData.js';
 import { buildReportPdf } from '../services/reports/pdfReport.js';
 import { buildReportXlsx } from '../services/reports/xlsxReport.js';
+import { buildTablePdf, parseTablePayload } from '../services/reports/tablePdf.js';
 
 const reportsRoute = express.Router();
 
@@ -32,6 +33,22 @@ reportsRoute.get('/export', async (req, res) => {
         const body = format === 'pdf' ? await buildReportPdf(report) : buildReportXlsx(report);
         res.setHeader('Content-Type', format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+        res.setHeader('Content-Length', body.length);
+        return res.end(body);
+    } catch (error) {
+        return sendError(res, error);
+    }
+});
+
+// POST /reports/table-pdf  { title, subtitle, columns: [{ label, align, weight, status }], rows: [[...]], totals: [...] }
+// PDF of the table currently shown on a page (MX files, MT files), with the page's own filters applied.
+reportsRoute.post('/table-pdf', express.json({ limit: '15mb' }), async (req, res) => {
+    try {
+        const payload = parseTablePayload(req.body);
+        const body = await buildTablePdf(payload);
+        const safe = payload.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'export';
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${safe}-${new Date().toISOString().slice(0, 10)}.pdf"`);
         res.setHeader('Content-Length', body.length);
         return res.end(body);
     } catch (error) {

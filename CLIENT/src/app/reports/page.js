@@ -5,6 +5,8 @@ import { toast as notify } from "react-toastify";
 import { AlertCircle, FileSpreadsheet, FileText, Printer, RefreshCw, Search } from "lucide-react";
 import { API_BASE_URL, authFetch } from "../../lib/api";
 import { ReportDocumentSkeleton } from "../components/Skeletons";
+import { useDashboardDate } from "../components/DashboardDateContext";
+import { parseRangeValue, toRangeValue } from "../components/DateRangePicker";
 import { Button, CARD, EmptyState, Page, Pagination, SelectInput, StatusPill, TABLE, Tag } from "../components/ui";
 
 const PAGE_SIZE = 25;
@@ -36,6 +38,19 @@ function toRange(f) {
   if (f.mode === "date") return [f.date || today, f.date || today];
   if (f.mode === "range") return [f.from <= f.to ? f.from : f.to, f.from <= f.to ? f.to : f.from];
   return [shiftDays(-(clampDays(f.days) - 1)), today];
+}
+
+/** Turn the shared top-bar range into this page's Filter / Days / Value date fields. */
+function periodFromRange(value) {
+  const today = isoDay(new Date());
+  const { from, to } = parseRangeValue(value || today);
+  const base = { mode: "days", days: 30, date: to, from, to };
+  if (from === to) return { ...base, mode: "date", date: from };
+  if (to === today) {
+    const days = Math.round((new Date(`${to}T00:00:00`) - new Date(`${from}T00:00:00`)) / 86400000) + 1;
+    return { ...base, mode: "days", days };
+  }
+  return { ...base, mode: "range" };
 }
 
 const LABEL = "mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500";
@@ -97,11 +112,14 @@ function TransactionsTable({ rows }) {
   );
 }
 
+// Coloured export icons: green spreadsheet (Excel / CSV) and red document (PDF).
+const ExcelIcon = (props) => <FileSpreadsheet {...props} color="#16a34a" />;
+const PdfIcon = (props) => <FileText {...props} color="#dc2626" />;
+
 export default function ReportsPage() {
-  const [filters, setFilters] = useState(() => {
-    const today = isoDay(new Date());
-    return { system: "all", status: "all", mode: "days", days: 30, date: today, from: shiftDays(-6), to: today };
-  });
+  // The period follows the date range in the top bar (shared by every page), and changing it here updates the top bar.
+  const { dateRange, setDateRange } = useDashboardDate();
+  const [filters, setFilters] = useState(() => ({ system: "all", status: "all", ...periodFromRange(dateRange) }));
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -110,6 +128,20 @@ export default function ReportsPage() {
   const [search, setSearch] = useState("");
 
   const [from, to] = toRange(filters);
+
+  // top bar -> this page
+  useEffect(() => {
+    if (!dateRange) return;
+    const g = parseRangeValue(dateRange);
+    if (g.from === from && g.to === to) return;
+    setFilters((current) => ({ ...current, ...periodFromRange(dateRange) }));
+  }, [dateRange]); // eslint-disable-line react-hooks/exhaustive-deps
+  // this page -> top bar
+  useEffect(() => {
+    if (!from || !to) return;
+    const value = toRangeValue({ from, to });
+    if (value !== dateRange) setDateRange(value);
+  }, [from, to]); // eslint-disable-line react-hooks/exhaustive-deps
   const query = useMemo(
     () => new URLSearchParams({ system: filters.system, status: filters.status, from, to }).toString(),
     [filters.system, filters.status, from, to],
@@ -122,6 +154,7 @@ export default function ReportsPage() {
       const response = await authFetch(`${API_BASE_URL}/reports/data?${query}`);
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.errorMessage || response.statusText);
+      if (!body.data?.meta || !body.data?.summary) throw new Error("The server sent an unexpected reply. Is it updated and restarted?");
       setReport(body.data);
       setPage(1);
     } catch (err) {
@@ -207,10 +240,10 @@ export default function ReportsPage() {
             <div className="flex items-center gap-4">
               <Seal date={isoDay(new Date())} />
               <div className="no-print flex flex-col gap-2 sm:flex-row">
-                <Button icon={FileSpreadsheet} onClick={() => exportReport("xlsx")} disabled={busy} className="text-[#047857]">
+                <Button icon={ExcelIcon} onClick={() => exportReport("xlsx")} disabled={busy}>
                   {exporting === "xlsx" ? "Preparing…" : "Download Excel"}
                 </Button>
-                <Button icon={FileText} onClick={() => exportReport("pdf")} disabled={busy} className="text-[#b91c1c]">
+                <Button icon={PdfIcon} onClick={() => exportReport("pdf")} disabled={busy}>
                   {exporting === "pdf" ? "Preparing…" : "Download PDF"}
                 </Button>
                 <Button variant="primary" icon={Printer} onClick={() => window.print()} disabled={!report || loading}>
@@ -304,14 +337,14 @@ export default function ReportsPage() {
               <Button variant="primary" icon={RefreshCw} onClick={generate}>Try again</Button>
             </EmptyState>
           </section>
-        ) : report ? (
+        ) : report?.meta && report?.summary ? (
           <article className={`dash-rise overflow-hidden ${CARD}`} style={{ animationDelay: "60ms" }}>
             {/* Banner */}
             <div className="flex flex-wrap items-center justify-between gap-3 bg-linear-to-r from-[#7c3aed] to-[#2563eb] px-6 py-4 text-white print:[-webkit-print-color-adjust:exact] print:[print-color-adjust:exact]">
               <h2 className="text-[15px] font-semibold tracking-tight sm:text-base">Summary report of outgoing payments</h2>
               <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs">
                 <span><span className="text-white/70">Session date:</span> <span className="font-semibold">{sessionLabel}</span></span>
-                <span><span className="text-white/70">Generated on:</span> <span className="font-semibold">{new Date(meta.generatedAt).toLocaleString()}</span></span>
+                <span><span className="text-white/70">Generated on:</span> <span className="font-semibold">{meta.generatedAt ? new Date(meta.generatedAt).toLocaleString() : "—"}</span></span>
               </div>
             </div>
 

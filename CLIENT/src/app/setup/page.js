@@ -21,12 +21,17 @@ import {
 } from "lucide-react";
 import { API_BASE_URL, authFetch } from "../../lib/api";
 import { toast as notify } from "react-toastify";
-import { ArrowRightLeft, FileText } from "lucide-react";
+import { ArrowRightLeft, FileText, Lock, Server } from "lucide-react";
+import { useRole } from "../../lib/useRole";
+import AdminSystemPanel from "../components/AdminSystemPanel";
+import AdminUsersPanel from "../components/AdminUsersPanel";
+import AdminAutomationPanel from "../components/AdminAutomationPanel";
 import { ActionBar, Button, EmptyState, Page, Panel, SelectInput, StatusPill, TABLE, TONES } from "../components/ui";
 
 export default function SetupPage() {
   const [saveStatus, setSaveStatus] = useState("idle");
   const [activeTab, setActiveTab] = useState("folders1");
+  const role = useRole();
   const [configurationName, setConfigurationName] = useState("");
   const [sourcePath, setSourcePath] = useState("");
   const [sourceType, setSourceType] = useState("Local");
@@ -169,6 +174,8 @@ export default function SetupPage() {
         console.error("Failed to fetch printers:", error);
       }
     };
+    // Only the MX / MT setup tabs edit folders and printers; the System and Users tabs load their own data.
+    if (activeTab !== "folders1" && activeTab !== "folders2") return;
     fetchLastTwoPrinters();
     fetchLatestPrintPath();
     fetchSystemStatus();
@@ -341,6 +348,9 @@ export default function SetupPage() {
   const tabs = [
     { id: "folders1", label: "MX setup", icon: Folder },
     { id: "folders2", label: "MT setup", icon: Folder },
+    { id: "automation", label: "Automation", icon: Settings },
+    { id: "system", label: "System", icon: Server },
+    { id: "users", label: "Users", icon: Users },
     // { id: 'general', label: 'General', icon: Settings },
     // { id: 'email', label: 'Email', icon: Mail },
     // { id: 'printing', label: 'Printing', icon: Printer },
@@ -745,6 +755,23 @@ export default function SetupPage() {
     </div>
   );
 
+  // Setup is for administrators only (the server refuses changes from other users too).
+  if (role.checked && !role.isAdmin) {
+    return (
+      <Page width="narrow">
+        <section className="rounded-lg border border-slate-200/80 bg-white px-6 py-14 text-center shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+            <Lock className="h-6 w-6" />
+          </span>
+          <h2 className="mt-3 text-base font-semibold text-slate-900">Administrators only</h2>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
+            Setup, restart and reset are limited to administrators. Ask an admin to make you one in Setup &gt; Users.
+          </p>
+        </section>
+      </Page>
+    );
+  }
+
   return (
     <Page width="narrow">
       <ActionBar
@@ -772,6 +799,7 @@ export default function SetupPage() {
           </div>
         }
         right={
+          activeTab === "folders1" || activeTab === "folders2" ? (
           <>
             <Button variant="secondary" onClick={handleDiscardChanges}>
               Discard
@@ -792,11 +820,15 @@ export default function SetupPage() {
               )}
             </Button>
           </>
+          ) : null
         }
       />
 
       {/* Main content — General / Paths / Printers, for MX setup and MT setup */}
       {(activeTab === "folders1" || activeTab === "folders2") && configForm}
+      {activeTab === "automation" ? <AdminAutomationPanel /> : null}
+      {activeTab === "system" ? <AdminSystemPanel /> : null}
+      {activeTab === "users" ? <AdminUsersPanel /> : null}
 
       {/* Add / edit printer */}
       {printerForm.open ? (

@@ -306,7 +306,7 @@ function LoginContent() {
                       </label>
                       <div className="lx-field">
                         <User className="lx-field-icon h-4 w-4 shrink-0" />
-                        <input
+                        <input suppressHydrationWarning
                           id="usernameOrEmail"
                           type="text"
                           name="usernameOrEmail"
@@ -331,7 +331,7 @@ function LoginContent() {
                       </div>
                       <div className="lx-field">
                         <Lock className="lx-field-icon h-4 w-4 shrink-0" />
-                        <input
+                        <input suppressHydrationWarning
                           id="password"
                           type={showPassword ? 'text' : 'password'}
                           name="password"
@@ -345,7 +345,7 @@ function LoginContent() {
                           onBlur={() => setCapsLockOn(false)}
                           required
                         />
-                        <button
+                        <button suppressHydrationWarning
                           type="button"
                           onClick={() => setShowPassword((current) => !current)}
                           className="rounded-md p-1.5 text-[#98a2b3] transition-colors hover:bg-[#eef1fb] hover:text-[#000083]"
@@ -361,7 +361,7 @@ function LoginContent() {
                       ) : null}
                     </div>
 
-                    <button
+                    <button suppressHydrationWarning
                       type="submit"
                       disabled={busy}
                       className={`lx-primary group relative inline-flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-md text-sm font-semibold text-white transition-all duration-300 active:scale-[0.99] disabled:cursor-not-allowed`}
@@ -385,7 +385,7 @@ function LoginContent() {
                       <span className="h-px flex-1 bg-[#eaecf2]" />
                     </div>
 
-                    <button
+                    <button suppressHydrationWarning
                       type="button"
                       disabled={busy}
                       onClick={handleXAuthLogin}
@@ -426,7 +426,7 @@ function LoginContent() {
       <div className="fixed bottom-4 right-4 z-50 flex items-center gap-1 rounded-full bg-white/95 p-1 text-xs text-[#0b1435] shadow-[0_10px_30px_-10px_rgba(0,0,40,0.5)] ring-1 ring-black/5">
         <span className="px-2 font-medium text-[#667085]">Preview</span>
         {Object.entries(THEMES).map(([key, theme]) => (
-          <button
+          <button suppressHydrationWarning
             key={key}
             type="button"
             onClick={() => setThemeKey(key)}

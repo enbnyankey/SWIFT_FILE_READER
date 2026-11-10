@@ -118,7 +118,7 @@ export default function ResetPasswordPage() {
             <form className="space-y-4" onSubmit={handleSubmit}>
               <label className="block">
                 <span className="mb-1 block text-sm font-medium text-[#3d4557]">Reset Token / OTP</span>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   name="token"
                   placeholder="Paste token from email"
@@ -132,7 +132,7 @@ export default function ResetPasswordPage() {
                 <span className="mb-1 block text-sm font-medium text-[#3d4557]">New Password</span>
                 <div className="group flex items-center gap-2 rounded-md border border-[#cfd7e7] bg-[#f8faff] px-3 py-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#b8c6e5] focus-within:border-[#9db1e5]">
                   <Lock className="h-4 w-4 text-[#7a8397]" />
-                  <input
+                  <input suppressHydrationWarning
                     type={showPassword ? 'text' : 'password'}
                     name="newPassword"
                     placeholder="Enter new password"
@@ -140,7 +140,7 @@ export default function ResetPasswordPage() {
                     value={newPassword}
                     onChange={(event) => setNewPassword(event.target.value)}
                   />
-                  <button
+                  <button suppressHydrationWarning
                     type="button"
                     onClick={() => setShowPassword((current) => !current)}
                     className="text-[#7a8397] transition-transform duration-300 group-hover:scale-110"
@@ -155,7 +155,7 @@ export default function ResetPasswordPage() {
                 <span className="mb-1 block text-sm font-medium text-[#3d4557]">Confirm Password</span>
                 <div className="group flex items-center gap-2 rounded-md border border-[#cfd7e7] bg-[#f8faff] px-3 py-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#b8c6e5] focus-within:border-[#9db1e5]">
                   <Lock className="h-4 w-4 text-[#7a8397]" />
-                  <input
+                  <input suppressHydrationWarning
                     type={showConfirmPassword ? 'text' : 'password'}
                     name="confirmPassword"
                     placeholder="Re-enter new password"
@@ -163,7 +163,7 @@ export default function ResetPasswordPage() {
                     value={confirmPassword}
                     onChange={(event) => setConfirmPassword(event.target.value)}
                   />
-                  <button
+                  <button suppressHydrationWarning
                     type="button"
                     onClick={() => setShowConfirmPassword((current) => !current)}
                     className="text-[#7a8397] transition-transform duration-300 group-hover:scale-110"
@@ -177,7 +177,7 @@ export default function ResetPasswordPage() {
               {error ? <p className="text-sm text-red-600">{error}</p> : null}
               {message ? <p className="text-sm text-green-700">{message}</p> : null}
 
-              <button
+              <button suppressHydrationWarning
                 type="submit"
                 disabled={loading}
                 className="inline-flex w-full items-center justify-center rounded-md bg-[#123eb1] px-6 py-3 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#0f3597] disabled:cursor-not-allowed disabled:opacity-70"

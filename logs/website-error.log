@@ -1,0 +1,24 @@
+2026-11-10T15:30:17: ⨯ Error: failed to pipe response
+2026-11-10T15:30:17:     at ignore-listed frames {
+2026-11-10T15:30:17:   [cause]: TypeError: terminated
+2026-11-10T15:30:17:       at ignore-listed frames {
+2026-11-10T15:30:17:     [cause]: Error: read ECONNRESET
+2026-11-10T15:30:17:         at ignore-listed frames {
+2026-11-10T15:30:17:       errno: -4077,
+2026-11-10T15:30:17:       code: 'ECONNRESET',
+2026-11-10T15:30:17:       syscall: 'read'
+2026-11-10T15:30:17:     }
+2026-11-10T15:30:17:   }
+2026-11-10T15:30:17: }
+2026-11-10T15:30:17: ⨯ Error: failed to pipe response
+2026-11-10T15:30:17:     at ignore-listed frames {
+2026-11-10T15:30:17:   [cause]: TypeError: terminated
+2026-11-10T15:30:17:       at ignore-listed frames {
+2026-11-10T15:30:17:     [cause]: Error: read ECONNRESET
+2026-11-10T15:30:17:         at ignore-listed frames {
+2026-11-10T15:30:17:       errno: -4077,
+2026-11-10T15:30:17:       code: 'ECONNRESET',
+2026-11-10T15:30:17:       syscall: 'read'
+2026-11-10T15:30:17:     }
+2026-11-10T15:30:17:   }
+2026-11-10T15:30:17: }

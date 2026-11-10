@@ -3,6 +3,7 @@
 import { Activity, ArrowRightLeft, ClipboardList, FileSearch, FileText, HardDrive, LayoutDashboard, Settings, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useRole } from '../../lib/useRole';
 
 const SECTIONS = [
   {
@@ -20,13 +21,14 @@ const SECTIONS = [
     label: 'System',
     items: [
       { name: 'Backup', icon: HardDrive, href: '/backup' },
-      { name: 'Setup', icon: Settings, href: '/setup' },
+      { name: 'Setup', icon: Settings, href: '/setup', adminOnly: true },
     ],
   },
 ];
 
 export default function Sidebar({ open = false, onClose = () => {} }) {
   const pathname = usePathname();
+  const { isAdmin } = useRole();
 
   return (
     <>
@@ -67,7 +69,7 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
           <div key={section.label}>
             <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">{section.label}</p>
             <ul className="space-y-1">
-              {section.items.map((item) => {
+              {section.items.filter((item) => !item.adminOnly || isAdmin).map((item) => {
                 const Icon = item.icon;
                 const isActive = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
                 return (

@@ -1,0 +1,41 @@
+=================================================================
+                      SWIFT MESSAGE
+                    TRANSACTION DETAILS
+=================================================================
+
+1. MESSAGE INFORMATION
+-----------------------------------------------------------------
+   Message Type          : MT103
+   Transaction Reference : FTPOPYT240821205
+   Related Reference     : N/A
+
+2. VALUE DATE & AMOUNT
+-----------------------------------------------------------------
+   Value Date            : 250206
+   Currency              : USD
+   Amount                : 50,00
+
+3. ORDERING PARTY (DEBTOR)
+-----------------------------------------------------------------
+   Customer              : N/A
+   Institution           : N/A
+
+4. BENEFICIARY PARTY (CREDITOR)
+-----------------------------------------------------------------
+   Customer              : /0987650900121
+ASHAD MERCURY
+   Institution           : BRBSBRD1
+
+5. INTERMEDIARY INSTITUTIONS
+-----------------------------------------------------------------
+   Intermediary BIC      : N/A
+
+6. PAYMENT DETAILS
+-----------------------------------------------------------------
+   Remittance Info       : /INV/POSRRY
+   Charges               : SHA
+
+=================================================================
+   FILE NAME             : swift_advice_FTPOPYT240821205.txt
+   PRINT TIMESTAMP       : 2026-11-03T12:29:38.031Z
+=================================================================

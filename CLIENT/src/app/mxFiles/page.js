@@ -1,12 +1,14 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { TrendingUp, CheckCircle, Clock, AlertCircle, Filter, X, Download, Search, ChevronLeft, ChevronRight, FileText as FileTextIcon } from 'lucide-react';
+import { TrendingUp, CheckCircle, Clock, AlertCircle, Filter, X, Download, Search, ChevronLeft, ChevronRight, FileSpreadsheet, FileText, FileText as FileTextIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axios from 'axios';
 import { API_BASE_URL, authFetch, withAuthConfig } from '../../lib/api';
 import { toast as notify } from 'react-toastify';
 import { useDashboardDate } from '../components/DashboardDateContext';
+import { formatRange } from '../components/DateRangePicker';
+import { currencyTotals, downloadCsv, downloadPdf } from '../../lib/exportTable';
 import { FilesPageSkeleton, TableSkeleton } from '../components/Skeletons';
 import { useInitialLoad } from '../components/useInitialLoad';
 import {
@@ -88,6 +90,10 @@ function formatAmount(value) {
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
+// Coloured export icons: green spreadsheet (Excel / CSV) and red document (PDF).
+const ExcelIcon = (props) => <FileSpreadsheet {...props} color="#16a34a" />;
+const PdfIcon = (props) => <FileText {...props} color="#dc2626" />;
+
 export default function Home() {
   const { mxDate: selectedDate } = useDashboardDate();
 
@@ -223,10 +229,11 @@ export default function Home() {
   // Effects
   // ---------------------------------------------------------------------------
 
-  // Load initial data and set today's date
+  // Live "today" figures are only needed when no date is selected; otherwise the
+  // selected range (below) fills the page, and this must not overwrite it.
   useEffect(() => {
-    fetchDashboardStats();
-  }, []);
+    if (!selectedDate) fetchDashboardStats();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Handle date changes
   useEffect(() => {
@@ -305,41 +312,77 @@ export default function Home() {
   // Export Function
   // ---------------------------------------------------------------------------
 
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const EXPORT_COLUMNS = [
+    { label: 'ID', weight: 0.5 },
+    { label: 'File name', weight: 2.4 },
+    { label: 'Message type', weight: 0.9 },
+    { label: 'Currency', weight: 0.6 },
+    { label: 'Amount', weight: 1.1, align: 'right' },
+    { label: 'Sender (debtor)', weight: 1.7 },
+    { label: 'Receiver (creditor)', weight: 1.7 },
+    { label: 'Status', weight: 0.8, status: true },
+    { label: 'Created at', weight: 1.1 },
+    { label: 'Printed at', weight: 1.1 },
+  ];
+  const stamp = (value, readable) => {
+    if (!value) return '';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return String(value);
+    return readable ? d.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : d.toISOString();
+  };
+  const exportRows = (readable) =>
+    filteredFiles.map((f) => [f.id, f.name, f.messageType || '', f.currency || '', f.amount || '', f.senderAccount || '', f.receiverAccount || '', f.status, stamp(f.uploadedAt, readable), stamp(f.printedAt, readable)]);
+  const exportSubtitle = () =>
+    [
+      `Period: ${formatRange(selectedDate)}`,
+      filters.status !== 'all' ? `Status: ${filters.status}` : null,
+      filters.currency !== 'all' ? `Currency: ${filters.currency}` : null,
+      filters.sender !== 'All Senders' ? `Sender: ${filters.sender}` : null,
+      filters.receiver !== 'All Receivers' ? `Receiver: ${filters.receiver}` : null,
+      searchTerm ? `Search: "${searchTerm}"` : null,
+    ].filter(Boolean).join('  ·  ');
+
   const handleExport = () => {
-    const headers = [
-      'ID',
-      'File Name',
-      'Message Type',
-      'Currency',
-      'Amount',
-      'Sender (Debtor)',
-      'Receiver (Creditor)',
-      'Status',
-      'Created At',
-      'Printed At',
-    ];
+    if (!filteredFiles.length) {
+      notify.info('There are no files to export for these filters.');
+      return;
+    }
+    downloadCsv({ fileName: `mx-files-${new Date().toISOString().slice(0, 10)}.csv`, columns: EXPORT_COLUMNS, rows: exportRows(false) });
+  };
 
-    const rows = filteredFiles.map((f) => [
-      f.id,
-      f.name,
-      f.messageType || '',
-      f.currency || '',
-      f.amount || '',
-      f.senderAccount || '',
-      f.receiverAccount || '',
-      f.status,
-      new Date(f.uploadedAt).toISOString(),
-      f.printedAt || '',
-    ]);
-
-    const csvContent = [headers, ...rows].map((row) => row.join(',')).join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `mx-files-${new Date().toISOString()}.csv`;
-    a.click();
-    window.URL.revokeObjectURL(url);
+  const handleExportPdf = async () => {
+    if (!filteredFiles.length) {
+      notify.info('There are no files to export for these filters.');
+      return;
+    }
+    setExportingPdf(true);
+    try {
+      const name = await downloadPdf({
+        title: 'MX Outgoing Files Report',
+        description: `This report lists the outgoing MX (ISO 20022) payment files for ${formatRange(selectedDate)}, with their amounts, parties and print status.`,
+        subtitle: exportSubtitle().replace(/^Period: [^·]*(·\s*)?/, '') ? `Filters: ${exportSubtitle().replace(/^Period: [^·]*(·\s*)?/, '')}.` : '',
+        totals: currencyTotals(filteredFiles, (f) => f.currency, (f) => f.amount),
+        columns: [
+          { label: 'File Name', weight: 2.2 },
+          { label: 'Type', weight: 0.8, align: 'center' },
+          { label: 'Ccy', weight: 0.55, align: 'center' },
+          { label: 'Amount', weight: 1, align: 'right' },
+          { label: 'Sender', weight: 1.7 },
+          { label: 'Receiver', weight: 1.6 },
+          { label: 'Status', weight: 1.2, status: true },
+          { label: 'Created', weight: 1.05, align: 'center' },
+          { label: 'Printed', weight: 1.05, align: 'center' },
+        ],
+        // same rows as the table on screen, without the internal ID column
+        rows: exportRows(true).map((r) => r.slice(1)),
+      });
+      notify.success(`PDF downloaded: ${name}`);
+    } catch (error) {
+      notify.error(`Couldn't export the PDF: ${error.message}`, { autoClose: 9000 });
+    } finally {
+      setExportingPdf(false);
+    }
   };
 
   // ---------------------------------------------------------------------------
@@ -373,8 +416,8 @@ export default function Home() {
     <Page>
       {/* Stats Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Total MX files" value={view.total} tone="navy" hint={pastDate ? 'For the selected date' : 'For today'} delay="40ms" />
-        <MetricCard label="Successfully moved" value={view.moved} tone="success" hint={pastDate ? 'For the selected date' : 'For today'} delay="90ms" />
+        <MetricCard label="Total MX files" value={view.total} tone="navy" hint={pastDate ? (String(selectedDate).includes('..') ? 'For the selected period' : 'For the selected date') : 'For today'} delay="40ms" />
+        <MetricCard label="Successfully moved" value={view.moved} tone="success" hint={pastDate ? (String(selectedDate).includes('..') ? 'For the selected period' : 'For the selected date') : 'For today'} delay="90ms" />
         <MetricCard label="In processing" value={view.pending} tone="pending" hint="Waiting to print" delay="140ms" />
         <MetricCard label="Failed transfers" value={view.failed} tone="failed" hint={view.failed > 0 ? 'Requires attention' : 'All clear'} delay="190ms" />
       </div>
@@ -387,9 +430,14 @@ export default function Home() {
         tone="info"
         delay="240ms"
         actions={
-          <Button variant="primary" icon={Download} onClick={handleExport}>
-            Export CSV
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button icon={ExcelIcon} onClick={handleExport} disabled={!filteredFiles.length}>
+              Export CSV
+            </Button>
+            <Button icon={PdfIcon} onClick={handleExportPdf} disabled={!filteredFiles.length || exportingPdf}>
+              {exportingPdf ? 'Preparing PDF…' : 'Export PDF'}
+            </Button>
+          </div>
         }
       >
         <Toolbar>

@@ -1,0 +1,83 @@
+import express from "express";
+import { exec } from "child_process";
+import { pgConnectionConfig } from "../utilities/pgConnectionConfig.js";
+import { getSystemStatus } from "../controllers/systemController.js";
+
+const systemRoute = express.Router();
+
+systemRoute.get("/getSystemStatus", (req, res) => {
+  getSystemStatus(req, res, pgConnectionConfig);
+});
+
+// ─────────── Runtime: run & restart the app without VS Code ───────────
+// The app is meant to run under PM2 (see Start MX Monitor.bat). PM2 sets pm_id for each process
+// and brings a process back automatically when it exits, which is what makes "Restart" possible.
+const STARTED_AT = new Date().toISOString();
+const CLIENT_PROCESS = process.env.PM2_CLIENT_NAME || "mxfm-client";
+const underPm2 = () => process.env.pm_id !== undefined;
+
+const allowedToRestart = async (auth = {}) => {
+  const roles = String(process.env.RESTART_ROLES || "").split(",").map((r) => r.trim().toUpperCase()).filter(Boolean);
+  if (!roles.length) return true; // default: any signed-in user
+  let role = auth.role;
+  if (!role && auth.sub) {
+    const { rows } = await pgConnectionConfig.query("SELECT role FROM tb_users WHERE user_id = $1", [auth.sub]).catch(() => ({ rows: [] }));
+    role = rows[0]?.role;
+  }
+  return roles.includes(String(role || "").toUpperCase());
+};
+
+const run = (command) =>
+  new Promise((resolve, reject) => {
+    exec(command, { windowsHide: true, timeout: 30000 }, (error, stdout, stderr) => {
+      if (error) reject(new Error((stderr || error.message).trim().split("\n").pop()));
+      else resolve(stdout);
+    });
+  });
+
+// GET /system/runtime - is the app running as a background service, and since when?
+systemRoute.get("/runtime", (req, res) => {
+  res.json({
+    data: {
+      managedByPm2: underPm2(),
+      processName: process.env.name || null,
+      pid: process.pid,
+      startedAt: STARTED_AT,
+      uptimeSeconds: Math.round(process.uptime()),
+      nodeVersion: process.version,
+    },
+  });
+});
+
+// POST /system/restart  { target: "server" | "website" | "all" }
+systemRoute.post("/restart", async (req, res) => {
+  const target = ["server", "website", "all"].includes(req.body?.target) ? req.body.target : "all";
+  try {
+    if (!(await allowedToRestart(req.auth))) {
+      return res.status(403).json({ errorMessage: "Your account isn't allowed to restart the app. Ask an administrator." });
+    }
+    if (!underPm2()) {
+      return res.status(409).json({
+        errorMessage:
+          "The app isn't running as a background service, so it can't restart itself. Close the npm windows and double-click \"Start MX Monitor.bat\" once - after that, Restart works from here.",
+      });
+    }
+    console.log(`[RUNTIME] Restart requested by ${req.auth?.username || req.auth?.sub || "unknown"} (target: ${target})`);
+    if (target === "website" || target === "all") {
+      // Restart the website a moment later so this reply gets back to the browser first.
+      setTimeout(() => {
+        run(`pm2 restart ${CLIENT_PROCESS} --update-env`).catch((error) => console.error("[RUNTIME] Website restart failed:", error.message));
+      }, target === "all" ? 300 : 800);
+    }
+    res.status(202).json({ data: { target, serverStartedAt: STARTED_AT } });
+    if (target === "server" || target === "all") {
+      // Exit cleanly; PM2 starts the server again within a few seconds.
+      // process.emit runs server.js's clean shutdown (stop watchers, close DB) - works on Windows too.
+      setTimeout(() => process.emit("SIGTERM"), target === "all" ? 2500 : 500);
+    }
+  } catch (error) {
+    res.status(500).json({ errorMessage: error.message });
+  }
+});
+
+export default systemRoute;

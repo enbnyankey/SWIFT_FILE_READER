@@ -6,6 +6,8 @@ import path from "path";
 // import { getPrintersForInternalUse } from "../services/configuration/printPathConfigService.js";
 import { getPrintPathForInternalUse } from "./tbPrintPathsController.js";
 import { getPrintersForInternalUse } from "./tbPrinterController.js";
+import { readDateRange, rangeQuery, todayRange } from '../utilities/dateRange.js';
+import { fetchPrintAnalytics } from '../utilities/printAnalytics.js';
 
 dotenv.config();
 
@@ -263,7 +265,8 @@ export const getDashboardStats = async (req, res) => {
   try {
     // Extract date from query parameters, default to today
     const dateParam = req.query.date;
-    const targetDate = dateParam || new Date().toISOString().split('T')[0];
+    const range = readDateRange(req.query) || todayRange();
+    const targetDate = range.from;
     
     console.log(`[getDashboardStats] Fetching stats for date:`, targetDate);
 
@@ -482,22 +485,22 @@ export const getDashboardStats = async (req, res) => {
       dailyFailedStatsResult,  // 15
       dailyMovedStatsResult,   // 16
     ] = await Promise.all([
-      pgConnectionConfig.query(totalQuery, [targetDate]),             // 1
-      pgConnectionConfig.query(currencyQuery, [targetDate]),          // 2
-      pgConnectionConfig.query(recentQuery, [targetDate]),            // 3
-      pgConnectionConfig.query(TodayQuery, [targetDate]),             // 4
-      pgConnectionConfig.query(backupQuery, [targetDate]),            // 5
-      pgConnectionConfig.query(backupCountQuery, [targetDate]),       // 6
-      pgConnectionConfig.query(movedFilesQuery, [targetDate]),        // 7
-      pgConnectionConfig.query(pendingPrintsQuery, [targetDate]),     // 8
-      pgConnectionConfig.query(todayPrintedQuery, [targetDate]),      // 9
-      pgConnectionConfig.query(dailyTransactionsQuery, [targetDate]), // 10
-      pgConnectionConfig.query(movedCountQuery, [targetDate]),        // 11
-      pgConnectionConfig.query(dailyTotalStatsQuery, [targetDate]),   // 12
-      pgConnectionConfig.query(dailyPrintedStatsQuery, [targetDate]), // 13
-      pgConnectionConfig.query(dailyPendingStatsQuery, [targetDate]), // 14
-      pgConnectionConfig.query(dailyFailedStatsQuery, [targetDate]),  // 15
-      pgConnectionConfig.query(dailyMovedStatsQuery, [targetDate]),   // 16
+      rangeQuery(totalQuery, range),             // 1
+      rangeQuery(currencyQuery, range),          // 2
+      rangeQuery(recentQuery, range),            // 3
+      rangeQuery(TodayQuery, range),             // 4
+      rangeQuery(backupQuery, range),            // 5
+      rangeQuery(backupCountQuery, range),       // 6
+      rangeQuery(movedFilesQuery, range),        // 7
+      rangeQuery(pendingPrintsQuery, range),     // 8
+      rangeQuery(todayPrintedQuery, range),      // 9
+      rangeQuery(dailyTransactionsQuery, range), // 10
+      rangeQuery(movedCountQuery, range),        // 11
+      rangeQuery(dailyTotalStatsQuery, range),   // 12
+      rangeQuery(dailyPrintedStatsQuery, range), // 13
+      rangeQuery(dailyPendingStatsQuery, range), // 14
+      rangeQuery(dailyFailedStatsQuery, range),  // 15
+      rangeQuery(dailyMovedStatsQuery, range),   // 16
     ]);
 
     const stats             = totalResult.rows[0];
@@ -792,15 +795,19 @@ export const getFolderSize = async (req, res) => {
 
 export const getStatsByDate = async (req, res) => {
   try {
-    const { date } = req.query;
-
-    // Validate date
-    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    let range;
+    try {
+      range = readDateRange(req.query);
+    } catch (_) {
+      range = null;
+    }
+    if (!range) {
       return res.status(400).json({
         success: false,
-        errorMessage: "Invalid or missing date. Use YYYY-MM-DD format.",
+        errorMessage: "Invalid or missing date. Use YYYY-MM-DD or YYYY-MM-DD..YYYY-MM-DD.",
       });
     }
+    const date = range.from;
 
     // --- Parameterized queries using $1 ---
     const totalStatsQuery = `
@@ -908,14 +915,14 @@ export const getStatsByDate = async (req, res) => {
       filesResult,
       backupFilesResult,
     ] = await Promise.all([
-      pgConnectionConfig.query(totalStatsQuery, [date]),
-      pgConnectionConfig.query(printedStatsQuery, [date]),
-      pgConnectionConfig.query(pendingStatsQuery, [date]),
-      pgConnectionConfig.query(failedStatsQuery, [date]),
-      pgConnectionConfig.query(movedStatsQuery, [date]),
-      pgConnectionConfig.query(transactionsQuery, [date]),
-      pgConnectionConfig.query(filesQuery, [date]),
-      pgConnectionConfig.query(backupFilesQuery, [date]),
+      rangeQuery(totalStatsQuery, range),
+      rangeQuery(printedStatsQuery, range),
+      rangeQuery(pendingStatsQuery, range),
+      rangeQuery(failedStatsQuery, range),
+      rangeQuery(movedStatsQuery, range),
+      rangeQuery(transactionsQuery, range),
+      rangeQuery(filesQuery, range),
+      rangeQuery(backupFilesQuery, range),
     ]);
 
     // --- Extract rows ---
@@ -1096,56 +1103,12 @@ export const renameFileUsingTransRef = async (req, res) => {
 
 export const getAnalytics = async (req, res) => {
   try {
-    const { date, days } = req.query;
-    
-    let query;
-    let params = [];
-
-    if (date) {
-      // Filter by specific date
-      query = `
-        SELECT
-            DATE(created_at) as date,
-            COUNT(*) as total,
-            COUNT(CASE WHEN is_printed = 'F' THEN 1 END) as printed
-        FROM TB_MX_DETAILS
-        WHERE (created_at >= $1::date AND created_at < $1::date + INTERVAL '1 day')
-        GROUP BY DATE(created_at)
-        ORDER BY date ASC
-      `;
-      params = [date];
-    } else {
-      // Default to last 90 days if no dates provided
-      const daysParam = parseInt(days) || 90;
-      query = `
-        SELECT
-            DATE(created_at) as date,
-            COUNT(*) as total,
-            COUNT(CASE WHEN is_printed = 'F' THEN 1 END) as printed
-        FROM TB_MX_DETAILS
-        WHERE created_at >= CURRENT_DATE - INTERVAL '1 day' * $1
-        GROUP BY DATE(created_at)
-        ORDER BY date ASC
-      `;
-      params = [daysParam];
-    }
-
-    const result = await pgConnectionConfig.query(query, params);
-
-    // Format data for chart: convert to ISO date strings
-    const formattedData = result.rows.map((row) => ({
-      date: new Date(row.date).toISOString().split("T")[0],
-      total: parseInt(row.total) || 0,
-      printed: parseInt(row.printed) || 0,
-    }));
-
-    res.json({
-      success: true,
-      data: formattedData,
-    });
+    // Total / pending / failed prints over time for the Activity chart (hourly for one day, daily for a range).
+    const data = await fetchPrintAnalytics('TB_MX_DETAILS', req.query);
+    res.json({ success: true, data });
   } catch (error) {
     console.error("Error fetching analytics:", error);
-    res.status(500).json({
+    res.status(error.status || 500).json({
       success: false,
       errorMessage: error.message,
     });
@@ -1715,7 +1678,8 @@ export const getFilesByStatus = async (req, res) => {
 export const getFilesByStatusUnified = async (req, res) => {
   try {
     const { status, date, limit = 50, offset = 0 } = req.query;
-    const targetDate = date || new Date().toISOString().split('T')[0];
+    const range = readDateRange(req.query) || todayRange();
+    const targetDate = range.from;
 
     const validStatuses = ['total'];
     if (status && !validStatuses.includes(status)) {
@@ -1956,13 +1920,13 @@ export const getFilesByStatusUnified = async (req, res) => {
       pendingResult,
       allFilesResult,
     ] = await Promise.all([
-      pgConnectionConfig.query(totalFilesQuery, [targetDate]),
-      pgConnectionConfig.query(fileTransferStatsQuery, [targetDate]),
-      pgConnectionConfig.query(pendingPrintsQuery, [targetDate]),
-      pgConnectionConfig.query(successfulFilesQuery, [targetDate]),
-      pgConnectionConfig.query(failedFilesQuery, [targetDate]),
-      pgConnectionConfig.query(pendingFilesQuery, [targetDate]),
-      pgConnectionConfig.query(allFilesQuery, [targetDate]),
+      rangeQuery(totalFilesQuery, range),
+      rangeQuery(fileTransferStatsQuery, range),
+      rangeQuery(pendingPrintsQuery, range),
+      rangeQuery(successfulFilesQuery, range),
+      rangeQuery(failedFilesQuery, range),
+      rangeQuery(pendingFilesQuery, range),
+      rangeQuery(allFilesQuery, range),
     ]);
 
     const totalFilesStats = totalFilesResult.rows[0];

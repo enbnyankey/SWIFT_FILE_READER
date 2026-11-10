@@ -1,0 +1,255 @@
+2026-11-10T11:40:28: [STARTUP] Folder size cache cleared
+2026-11-10T11:40:29: ✅ Server running on http://10.203.14.36:5050
+2026-11-10T11:40:29:    Manual MX trigger: POST http://10.203.14.36:5050/batchSwiftMessagesConversion/triggerConversionAndPrint
+2026-11-10T11:40:29: ✅ Connected to database
+2026-11-10T11:40:29: [WATCHER] Starting MT File Watcher...
+2026-11-10T11:40:29: [WATCHER] 1 active MT configuration(s)
+2026-11-10T11:40:29:   - MX CONFIG 23: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source
+2026-11-10T11:40:29: [WATCHER] ✓ Watching MX CONFIG 23: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source (txt)
+2026-11-10T11:40:29: [WATCHER] Scanning existing files in: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source
+2026-11-10T11:40:29: No MT files found in: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source
+2026-11-10T11:40:29: [WATCHER] ✓ MT File Watcher running (re-scan every 60s)
+2026-11-10T11:40:29: 
+2026-11-10T11:40:29: [MT-PRINT-WATCHER] ℹ️  MT auto-print is disabled (set ENABLE_MT_AUTO_PRINT=true in .env to enable)
+2026-11-10T11:40:29: [Startup Automation] Will start in 3000ms...
+2026-11-10T11:40:32: [Startup Automation] Starting automated conversion and printing...
+2026-11-10T11:40:32: [Startup Automation] Configuration:
+2026-11-10T11:40:32:   Source Path: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T11:40:32:   Destination Path: C:\Users\USG\Desktop\MT_MX\MXFOLDER\destination
+2026-11-10T11:40:32:   Backup Enabled: true
+2026-11-10T11:40:32:   Backup Path: C:\Users\USG\Desktop\MT_MX\MXFOLDER\backup
+2026-11-10T11:40:32:   Auto-Print Enabled: false
+2026-11-10T11:40:32: [Startup Automation] Processing files...
+2026-11-10T11:40:32: Transfer Ref (config): null, Source: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T11:40:32: Dest: C:\Users\USG\Desktop\MT_MX\MXFOLDER\destination, Sender (config): null, Receiver (config): null
+2026-11-10T11:40:32: Backup: C:\Users\USG\Desktop\MT_MX\MXFOLDER\backup
+2026-11-10T11:40:32: Step 1: Validating paths...
+2026-11-10T11:40:32: [RemotePathValidator.validatePath] Validating path: "C:\Users\USG\Desktop\MT_MX\MXFOLDER\source", Received pathType: "local", Processed pathType: "LOCAL"
+2026-11-10T11:40:32: [RemotePathValidator.validatePath] Validating path: "C:\Users\USG\Desktop\MT_MX\MXFOLDER\destination", Received pathType: "local", Processed pathType: "LOCAL"
+2026-11-10T11:40:32: [RemotePathValidator.validatePath] Validating path: "C:\Users\USG\Desktop\MT_MX\MXFOLDER\backup", Received pathType: "local", Processed pathType: "LOCAL"
+2026-11-10T11:40:32: All paths validated successfully
+2026-11-10T11:40:32: Step 2: Listing files to transfer...
+2026-11-10T11:40:32: No files found to transfer in: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T11:40:32: [Startup Automation] ✅ No files found to transfer in: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T11:40:32: [MX Poller] Watching for new MX files every 60s.
+2026-11-10T11:40:37: [getDashboardStats] Fetching stats for date: 2026-11-10
+2026-11-10T11:40:37: [getMTDashboardStats] Fetching stats for date: 2026-11-10
+2026-11-10T11:40:45: [getMTDashboardStats] Fetching stats for date: 2026-11-10
+2026-11-10T11:40:45: [getDashboardStats] Fetching stats for date: 2026-11-10
+2026-11-10T12:02:20: [getDashboardStats] Fetching stats for date: 2026-11-10
+2026-11-10T12:02:20: [getMTDashboardStats] Fetching stats for date: 2026-11-10
+2026-11-10T15:11:21: [STARTUP] Folder size cache cleared
+2026-11-10T15:11:22: ✅ Server running on http://10.203.14.36:5050
+2026-11-10T15:11:22:    Manual MX trigger: POST http://10.203.14.36:5050/batchSwiftMessagesConversion/triggerConversionAndPrint
+2026-11-10T15:11:22: ✅ Connected to database
+2026-11-10T15:11:22: [WATCHER] Starting MT File Watcher...
+2026-11-10T15:11:22: [WATCHER] 1 active MT configuration(s)
+2026-11-10T15:11:22:   - MX CONFIG 23: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source
+2026-11-10T15:11:22: [WATCHER] ✓ Watching MX CONFIG 23: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source (txt)
+2026-11-10T15:11:22: [WATCHER] Scanning existing files in: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source
+2026-11-10T15:11:22: No MT files found in: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source
+2026-11-10T15:11:22: [WATCHER] ✓ MT File Watcher running (re-scan every 60s)
+2026-11-10T15:11:22: 
+2026-11-10T15:11:22: [MT-PRINT-WATCHER] ℹ️  MT auto-print is disabled (set ENABLE_MT_AUTO_PRINT=true in .env to enable)
+2026-11-10T15:11:22: [Startup Automation] Will start in 3000ms...
+2026-11-10T15:11:25: [Startup Automation] Starting automated conversion and printing...
+2026-11-10T15:11:25: [Startup Automation] Configuration:
+2026-11-10T15:11:25:   Source Path: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:11:25:   Destination Path: C:\Users\USG\Desktop\MT_MX\MXFOLDER\destination
+2026-11-10T15:11:25:   Backup Enabled: true
+2026-11-10T15:11:25:   Backup Path: C:\Users\USG\Desktop\MT_MX\MXFOLDER\backup
+2026-11-10T15:11:25:   Auto-Print Enabled: false
+2026-11-10T15:11:25: [Startup Automation] Processing files...
+2026-11-10T15:11:25: Transfer Ref (config): null, Source: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:11:25: Dest: C:\Users\USG\Desktop\MT_MX\MXFOLDER\destination, Sender (config): null, Receiver (config): null
+2026-11-10T15:11:25: Backup: C:\Users\USG\Desktop\MT_MX\MXFOLDER\backup
+2026-11-10T15:11:25: Step 1: Validating paths...
+2026-11-10T15:11:25: [RemotePathValidator.validatePath] Validating path: "C:\Users\USG\Desktop\MT_MX\MXFOLDER\source", Received pathType: "local", Processed pathType: "LOCAL"
+2026-11-10T15:11:25: [RemotePathValidator.validatePath] Validating path: "C:\Users\USG\Desktop\MT_MX\MXFOLDER\destination", Received pathType: "local", Processed pathType: "LOCAL"
+2026-11-10T15:11:25: [RemotePathValidator.validatePath] Validating path: "C:\Users\USG\Desktop\MT_MX\MXFOLDER\backup", Received pathType: "local", Processed pathType: "LOCAL"
+2026-11-10T15:11:25: All paths validated successfully
+2026-11-10T15:11:25: Step 2: Listing files to transfer...
+2026-11-10T15:11:25: No files found to transfer in: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:11:25: [Startup Automation] ✅ No files found to transfer in: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:11:25: [MX Poller] Watching for new MX files every 60s.
+2026-11-10T15:11:34: [AUTH] Local login attempt { usernameOrEmail: 'UNIONADMIN', hasPassword: true }
+2026-11-10T15:11:34: [AUTH] Local login successful { userId: 15, username: 'UNIONADMIN' }
+2026-11-10T15:11:35: [getDashboardStats] Fetching stats for date: 2026-11-10
+2026-11-10T15:11:35: [getMTDashboardStats] Fetching stats for date: 2026-11-10
+2026-11-10T15:11:43: [getDashboardStats] Fetching stats for date: 2026-11-02
+2026-11-10T15:11:43: [getMTDashboardStats] Fetching stats for date: 2026-11-02
+2026-11-10T15:29:36: [getDashboardStats] Fetching stats for date: 2026-11-10
+2026-11-10T15:29:36: [getMTDashboardStats] Fetching stats for date: 2026-11-10
+2026-11-10T15:29:47: [AUTH] Local login attempt { usernameOrEmail: 'UNIONADMIN', hasPassword: true }
+2026-11-10T15:29:47: [AUTH] Local login successful { userId: 15, username: 'UNIONADMIN' }
+2026-11-10T15:29:47: [getDashboardStats] Fetching stats for date: 2026-11-10
+2026-11-10T15:29:47: [getMTDashboardStats] Fetching stats for date: 2026-11-10
+2026-11-10T15:30:18: [STARTUP] Folder size cache cleared
+2026-11-10T15:30:18: ✅ Server running on http://10.203.14.36:5050
+2026-11-10T15:30:18:    Manual MX trigger: POST http://10.203.14.36:5050/batchSwiftMessagesConversion/triggerConversionAndPrint
+2026-11-10T15:30:18: ✅ Connected to database
+2026-11-10T15:30:18: [WATCHER] Starting MT File Watcher...
+2026-11-10T15:30:18: [WATCHER] 1 active MT configuration(s)
+2026-11-10T15:30:18:   - MX CONFIG 23: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source
+2026-11-10T15:30:18: [WATCHER] ✓ Watching MX CONFIG 23: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source (txt)
+2026-11-10T15:30:18: [WATCHER] Scanning existing files in: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source
+2026-11-10T15:30:18: No MT files found in: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source
+2026-11-10T15:30:18: [WATCHER] ✓ MT File Watcher running (re-scan every 60s)
+2026-11-10T15:30:18: 
+2026-11-10T15:30:18: [MT-PRINT-WATCHER] ℹ️  MT auto-print is disabled (set ENABLE_MT_AUTO_PRINT=true in .env to enable)
+2026-11-10T15:30:18: [Startup Automation] Will start in 3000ms...
+2026-11-10T15:30:21: [Startup Automation] Starting automated conversion and printing...
+2026-11-10T15:30:21: [Startup Automation] Configuration:
+2026-11-10T15:30:21:   Source Path: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:30:21:   Destination Path: C:\Users\USG\Desktop\MT_MX\MXFOLDER\destination
+2026-11-10T15:30:21:   Backup Enabled: true
+2026-11-10T15:30:21:   Backup Path: C:\Users\USG\Desktop\MT_MX\MXFOLDER\backup
+2026-11-10T15:30:21:   Auto-Print Enabled: false
+2026-11-10T15:30:21: [Startup Automation] Processing files...
+2026-11-10T15:30:21: Transfer Ref (config): null, Source: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:30:21: Dest: C:\Users\USG\Desktop\MT_MX\MXFOLDER\destination, Sender (config): null, Receiver (config): null
+2026-11-10T15:30:21: Backup: C:\Users\USG\Desktop\MT_MX\MXFOLDER\backup
+2026-11-10T15:30:21: Step 1: Validating paths...
+2026-11-10T15:30:21: [RemotePathValidator.validatePath] Validating path: "C:\Users\USG\Desktop\MT_MX\MXFOLDER\source", Received pathType: "local", Processed pathType: "LOCAL"
+2026-11-10T15:30:21: [RemotePathValidator.validatePath] Validating path: "C:\Users\USG\Desktop\MT_MX\MXFOLDER\destination", Received pathType: "local", Processed pathType: "LOCAL"
+2026-11-10T15:30:21: [RemotePathValidator.validatePath] Validating path: "C:\Users\USG\Desktop\MT_MX\MXFOLDER\backup", Received pathType: "local", Processed pathType: "LOCAL"
+2026-11-10T15:30:21: All paths validated successfully
+2026-11-10T15:30:21: Step 2: Listing files to transfer...
+2026-11-10T15:30:21: No files found to transfer in: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:30:21: [Startup Automation] ✅ No files found to transfer in: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:30:21: [MX Poller] Watching for new MX files every 60s.
+2026-11-10T15:34:49: [STARTUP] Folder size cache cleared
+2026-11-10T15:34:49: ✅ Server running on http://10.203.14.36:5050
+2026-11-10T15:34:49:    Manual MX trigger: POST http://10.203.14.36:5050/batchSwiftMessagesConversion/triggerConversionAndPrint
+2026-11-10T15:34:49: ✅ Connected to database
+2026-11-10T15:34:49: [WATCHER] Starting MT File Watcher...
+2026-11-10T15:34:49: [WATCHER] 1 active MT configuration(s)
+2026-11-10T15:34:49:   - MX CONFIG 23: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source
+2026-11-10T15:34:49: [WATCHER] ✓ Watching MX CONFIG 23: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source (txt)
+2026-11-10T15:34:49: [WATCHER] Scanning existing files in: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source
+2026-11-10T15:34:49: No MT files found in: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source
+2026-11-10T15:34:49: [WATCHER] ✓ MT File Watcher running (re-scan every 60s)
+2026-11-10T15:34:49: 
+2026-11-10T15:34:49: [MT-PRINT-WATCHER] ℹ️  MT auto-print is disabled (set ENABLE_MT_AUTO_PRINT=true in .env to enable)
+2026-11-10T15:34:49: [Startup Automation] Will start in 3000ms...
+2026-11-10T15:34:52: [Startup Automation] Starting automated conversion and printing...
+2026-11-10T15:34:52: [Startup Automation] Configuration:
+2026-11-10T15:34:52:   Source Path: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:34:52:   Destination Path: C:\Users\USG\Desktop\MT_MX\MXFOLDER\destination
+2026-11-10T15:34:52:   Backup Enabled: true
+2026-11-10T15:34:52:   Backup Path: C:\Users\USG\Desktop\MT_MX\MXFOLDER\backup
+2026-11-10T15:34:52:   Auto-Print Enabled: false
+2026-11-10T15:34:52: [Startup Automation] Processing files...
+2026-11-10T15:34:52: Transfer Ref (config): null, Source: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:34:52: Dest: C:\Users\USG\Desktop\MT_MX\MXFOLDER\destination, Sender (config): null, Receiver (config): null
+2026-11-10T15:34:52: Backup: C:\Users\USG\Desktop\MT_MX\MXFOLDER\backup
+2026-11-10T15:34:52: Step 1: Validating paths...
+2026-11-10T15:34:52: [RemotePathValidator.validatePath] Validating path: "C:\Users\USG\Desktop\MT_MX\MXFOLDER\source", Received pathType: "local", Processed pathType: "LOCAL"
+2026-11-10T15:34:52: [RemotePathValidator.validatePath] Validating path: "C:\Users\USG\Desktop\MT_MX\MXFOLDER\destination", Received pathType: "local", Processed pathType: "LOCAL"
+2026-11-10T15:34:52: [RemotePathValidator.validatePath] Validating path: "C:\Users\USG\Desktop\MT_MX\MXFOLDER\backup", Received pathType: "local", Processed pathType: "LOCAL"
+2026-11-10T15:34:52: All paths validated successfully
+2026-11-10T15:34:52: Step 2: Listing files to transfer...
+2026-11-10T15:34:52: No files found to transfer in: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:34:52: [Startup Automation] ✅ No files found to transfer in: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:34:52: [MX Poller] Watching for new MX files every 60s.
+2026-11-10T15:35:13: [AUTH] Local login attempt { usernameOrEmail: 'UNIONADMIN', hasPassword: true }
+2026-11-10T15:35:13: [AUTH] Local login successful { userId: 15, username: 'UNIONADMIN' }
+2026-11-10T15:35:14: [getDashboardStats] Fetching stats for date: 2026-11-10
+2026-11-10T15:35:14: [getMTDashboardStats] Fetching stats for date: 2026-11-10
+2026-11-10T15:40:24: [STARTUP] Folder size cache cleared
+2026-11-10T15:40:24: ✅ Server running on http://10.203.14.36:5050
+2026-11-10T15:40:24:    Manual MX trigger: POST http://10.203.14.36:5050/batchSwiftMessagesConversion/triggerConversionAndPrint
+2026-11-10T15:40:24: ✅ Connected to database
+2026-11-10T15:40:24: [WATCHER] Starting MT File Watcher...
+2026-11-10T15:40:24: [WATCHER] 1 active MT configuration(s)
+2026-11-10T15:40:24:   - MX CONFIG 23: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source
+2026-11-10T15:40:24: [WATCHER] ✓ Watching MX CONFIG 23: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source (txt)
+2026-11-10T15:40:24: [WATCHER] Scanning existing files in: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source
+2026-11-10T15:40:24: No MT files found in: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source
+2026-11-10T15:40:24: [WATCHER] ✓ MT File Watcher running (re-scan every 60s)
+2026-11-10T15:40:24: 
+2026-11-10T15:40:24: [MT-PRINT-WATCHER] ℹ️  MT auto-print is disabled (set ENABLE_MT_AUTO_PRINT=true in .env to enable)
+2026-11-10T15:40:24: [Startup Automation] Will start in 3000ms...
+2026-11-10T15:40:27: [Startup Automation] Starting automated conversion and printing...
+2026-11-10T15:40:27: [Startup Automation] Configuration:
+2026-11-10T15:40:27:   Source Path: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:40:27:   Destination Path: C:\Users\USG\Desktop\MT_MX\MXFOLDER\destination
+2026-11-10T15:40:27:   Backup Enabled: true
+2026-11-10T15:40:27:   Backup Path: C:\Users\USG\Desktop\MT_MX\MXFOLDER\backup
+2026-11-10T15:40:27:   Auto-Print Enabled: false
+2026-11-10T15:40:27: [Startup Automation] Processing files...
+2026-11-10T15:40:27: Transfer Ref (config): null, Source: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:40:27: Dest: C:\Users\USG\Desktop\MT_MX\MXFOLDER\destination, Sender (config): null, Receiver (config): null
+2026-11-10T15:40:27: Backup: C:\Users\USG\Desktop\MT_MX\MXFOLDER\backup
+2026-11-10T15:40:27: Step 1: Validating paths...
+2026-11-10T15:40:27: [RemotePathValidator.validatePath] Validating path: "C:\Users\USG\Desktop\MT_MX\MXFOLDER\source", Received pathType: "local", Processed pathType: "LOCAL"
+2026-11-10T15:40:27: [RemotePathValidator.validatePath] Validating path: "C:\Users\USG\Desktop\MT_MX\MXFOLDER\destination", Received pathType: "local", Processed pathType: "LOCAL"
+2026-11-10T15:40:27: [RemotePathValidator.validatePath] Validating path: "C:\Users\USG\Desktop\MT_MX\MXFOLDER\backup", Received pathType: "local", Processed pathType: "LOCAL"
+2026-11-10T15:40:27: All paths validated successfully
+2026-11-10T15:40:27: Step 2: Listing files to transfer...
+2026-11-10T15:40:27: No files found to transfer in: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:40:27: [Startup Automation] ✅ No files found to transfer in: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:40:27: [MX Poller] Watching for new MX files every 60s.
+2026-11-10T15:40:38: [AUTH] Local login attempt { usernameOrEmail: 'UNIONADMIN', hasPassword: true }
+2026-11-10T15:40:39: [AUTH] Local login successful { userId: 15, username: 'UNIONADMIN' }
+2026-11-10T15:40:39: [getDashboardStats] Fetching stats for date: 2026-11-10
+2026-11-10T15:40:39: [getMTDashboardStats] Fetching stats for date: 2026-11-10
+2026-11-10T15:40:50: [printerService] Attempting Print-Job with document-format: application/pdf
+2026-11-10T15:40:50: [printerService] Print-Job response: {
+2026-11-10T15:40:50:   version: '2.0',
+2026-11-10T15:40:50:   statusCode: 'successful-ok',
+2026-11-10T15:40:50:   id: 23040696,
+2026-11-10T15:40:50:   'operation-attributes-tag': {
+2026-11-10T15:40:50:     'attributes-charset': 'utf-8',
+2026-11-10T15:40:50:     'attributes-natural-language': 'en-  '
+2026-11-10T15:40:50:   },
+2026-11-10T15:40:50:   'job-attributes-tag': {
+2026-11-10T15:40:50:     'job-uri': 'ipp://192.168.1.22:631/ipp/print/job-2',
+2026-11-10T15:40:50:     'job-id': 2,
+2026-11-10T15:40:50:     'job-state': 'pending',
+2026-11-10T15:40:50:     'job-state-reasons': 'job-incoming',
+2026-11-10T15:40:50:     'job-uuid': 'urn:uuid:60af81d0-dd1d-11f1-8049-5c625a2046a7'
+2026-11-10T15:40:50:   }
+2026-11-10T15:40:50: }
+2026-11-10T15:40:50: [PRINTER] Test page sent to http://192.168.1.22:631/ipp/print by UNIONADMIN (job #2)
+2026-11-10T15:52:55: [STARTUP] Folder size cache cleared
+2026-11-10T15:52:55: ✅ Server running on http://10.203.14.36:5050
+2026-11-10T15:52:55:    Manual MX trigger: POST http://10.203.14.36:5050/batchSwiftMessagesConversion/triggerConversionAndPrint
+2026-11-10T15:52:55: ✅ Connected to database
+2026-11-10T15:52:55: [WATCHER] Starting MT File Watcher...
+2026-11-10T15:52:55: [WATCHER] 1 active MT configuration(s)
+2026-11-10T15:52:55:   - MX CONFIG 23: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source
+2026-11-10T15:52:55: [WATCHER] ✓ Watching MX CONFIG 23: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source (txt)
+2026-11-10T15:52:55: [WATCHER] Scanning existing files in: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source
+2026-11-10T15:52:55: No MT files found in: C:\Users\USG\Desktop\MT_MX\MTFOLDER\source
+2026-11-10T15:52:55: [WATCHER] ✓ MT File Watcher running (re-scan every 60s)
+2026-11-10T15:52:55: 
+2026-11-10T15:52:55: [MT-PRINT-WATCHER] ℹ️  MT auto-print is disabled (set ENABLE_MT_AUTO_PRINT=true in .env to enable)
+2026-11-10T15:52:55: [Startup Automation] Will start in 3000ms...
+2026-11-10T15:52:58: [Startup Automation] Starting automated conversion and printing...
+2026-11-10T15:52:58: [Startup Automation] Configuration:
+2026-11-10T15:52:58:   Source Path: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:52:58:   Destination Path: C:\Users\USG\Desktop\MT_MX\MXFOLDER\destination
+2026-11-10T15:52:58:   Backup Enabled: true
+2026-11-10T15:52:58:   Backup Path: C:\Users\USG\Desktop\MT_MX\MXFOLDER\backup
+2026-11-10T15:52:58:   Auto-Print Enabled: false
+2026-11-10T15:52:58: [Startup Automation] Processing files...
+2026-11-10T15:52:58: Transfer Ref (config): null, Source: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:52:58: Dest: C:\Users\USG\Desktop\MT_MX\MXFOLDER\destination, Sender (config): null, Receiver (config): null
+2026-11-10T15:52:58: Backup: C:\Users\USG\Desktop\MT_MX\MXFOLDER\backup
+2026-11-10T15:52:58: Step 1: Validating paths...
+2026-11-10T15:52:58: [RemotePathValidator.validatePath] Validating path: "C:\Users\USG\Desktop\MT_MX\MXFOLDER\source", Received pathType: "local", Processed pathType: "LOCAL"
+2026-11-10T15:52:58: [RemotePathValidator.validatePath] Validating path: "C:\Users\USG\Desktop\MT_MX\MXFOLDER\destination", Received pathType: "local", Processed pathType: "LOCAL"
+2026-11-10T15:52:58: [RemotePathValidator.validatePath] Validating path: "C:\Users\USG\Desktop\MT_MX\MXFOLDER\backup", Received pathType: "local", Processed pathType: "LOCAL"
+2026-11-10T15:52:58: All paths validated successfully
+2026-11-10T15:52:58: Step 2: Listing files to transfer...
+2026-11-10T15:52:58: No files found to transfer in: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:52:58: [Startup Automation] ✅ No files found to transfer in: C:\Users\USG\Desktop\MT_MX\MXFOLDER\source
+2026-11-10T15:52:58: [MX Poller] Watching for new MX files every 60s.
+2026-11-10T15:53:09: [AUTH] Local login attempt { usernameOrEmail: 'UNIONADMIN', hasPassword: true }
+2026-11-10T15:53:09: [AUTH] Local login successful { userId: 15, username: 'UNIONADMIN' }
+2026-11-10T15:53:10: [getDashboardStats] Fetching stats for date: 2026-11-10
+2026-11-10T15:53:10: [getMTDashboardStats] Fetching stats for date: 2026-11-10
+2026-11-10T15:53:32: [USERS] UNIONADMIN reset the password of enbnyankey
+2026-11-10T15:53:45: [USERS] UNIONADMIN reset the password of enbnyankey
+2026-11-10T15:55:07: [USERS] UNIONADMIN added denhils

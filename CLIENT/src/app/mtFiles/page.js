@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Search, Download, ChevronLeft, ChevronRight, ArrowRightLeft } from "lucide-react";
+import { Search, Download, ChevronLeft, ChevronRight, ArrowRightLeft, FileSpreadsheet, FileText } from "lucide-react";
 import { FilesPageSkeleton, TableSkeleton } from "../components/Skeletons";
 import { useInitialLoad } from "../components/useInitialLoad";
 import {
@@ -11,6 +11,12 @@ import {
 import { API_BASE_URL, authFetch } from "../../lib/api";
 import { toast as notify } from "react-toastify";
 import { useDashboardDate } from '../components/DashboardDateContext';
+import { formatRange } from '../components/DateRangePicker';
+import { currencyTotals, downloadCsv, downloadPdf } from '../../lib/exportTable';
+
+// Coloured export icons: green spreadsheet (Excel / CSV) and red document (PDF).
+const ExcelIcon = (props) => <FileSpreadsheet {...props} color="#16a34a" />;
+const PdfIcon = (props) => <FileText {...props} color="#dc2626" />;
 
 export default function OutgoingMTFiles() {
   const { mtDate: viewDate } = useDashboardDate();
@@ -300,45 +306,69 @@ export default function OutgoingMTFiles() {
   });
 
   // Export to CSV
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const EXPORT_COLUMNS = [
+    { label: 'File name', weight: 2.4 },
+    { label: 'Message type', weight: 0.9 },
+    { label: 'Sender', weight: 1.8 },
+    { label: 'Receiver account', weight: 1.8 },
+    { label: 'Amount', weight: 1.1, align: 'right' },
+    { label: 'Currency', weight: 0.6 },
+    { label: 'Timestamp', weight: 1.2 },
+    { label: 'Status', weight: 0.9, status: true },
+  ];
+  const exportRows = () =>
+    filteredFiles.map((file) => [file.name, file.messageType, file.sender, file.receiverAccount, file.amount, file.currency, file.timestamp, file.status]);
+  const exportSubtitle = () =>
+    [
+      `Period: ${formatRange(viewDate)}`,
+      statusFilter !== 'All Statuses' ? `Status: ${statusFilter}` : null,
+      currencyFilter !== 'All Currencies' ? `Currency: ${currencyFilter}` : null,
+      senderFilter !== 'All Senders' ? `Sender: ${senderFilter}` : null,
+      receiverFilter !== 'All Receivers' ? `Receiver: ${receiverFilter}` : null,
+      searchTerm ? `Search: "${searchTerm}"` : null,
+    ].filter(Boolean).join('  ·  ');
+
+  // Export to CSV (opens in Excel)
   const exportToCSV = () => {
     if (filteredFiles.length === 0) {
-      alert("No data to export");
+      notify.info("There are no files to export for these filters.");
       return;
     }
+    downloadCsv({ fileName: `mt-files-${new Date().toISOString().split("T")[0]}.csv`, columns: EXPORT_COLUMNS, rows: exportRows() });
+  };
 
-    // Create CSV header
-    const headers = ["File Name", "Receiver Account", "Sender", "Amount", "Currency", "Timestamp", "Status", "Message Type"];
-    
-    // Create CSV rows using filtered data
-    const rows = filteredFiles.map((file) => [
-      file.name,
-      file.receiverAccount,
-      file.sender,
-      file.amount,
-      file.currency,
-      file.timestamp,
-      file.status,
-      file.messageType,
-    ]);
-
-    // Combine headers and rows
-    const csvContent = [
-      headers.join(","),
-      ...rows.map((row) => row.map((cell) => `"${cell}"`).join(",")),
-    ].join("\n");
-
-    // Create blob and download
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(blob);
-    
-    link.setAttribute("href", url);
-    link.setAttribute("download", `mt-files-${new Date().toISOString().split("T")[0]}.csv`);
-    link.style.visibility = "hidden";
-    
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const exportToPdf = async () => {
+    if (filteredFiles.length === 0) {
+      notify.info("There are no files to export for these filters.");
+      return;
+    }
+    setExportingPdf(true);
+    try {
+      const filtersText = exportSubtitle().replace(/^Period: [^·]*(·\s*)?/, "");
+      const name = await downloadPdf({
+        title: "MT Outgoing Files Report",
+        description: `This report lists the outgoing MT (SWIFT FIN) payment files for ${formatRange(viewDate)}, with their amounts, parties and print status.`,
+        subtitle: filtersText ? `Filters: ${filtersText}.` : "",
+        totals: currencyTotals(filteredFiles, (f) => f.currency, (f) => f.amount),
+        columns: [
+          { label: "File Name", weight: 2.3 },
+          { label: "Type", weight: 0.8, align: "center" },
+          { label: "Sender", weight: 1.8 },
+          { label: "Receiver", weight: 1.8 },
+          { label: "Amount", weight: 1, align: "right" },
+          { label: "Ccy", weight: 0.55, align: "center" },
+          { label: "Received", weight: 1.15, align: "center" },
+          { label: "Status", weight: 1.2, status: true },
+        ],
+        rows: exportRows(),
+      });
+      notify.success(`PDF downloaded: ${name}`);
+    } catch (error) {
+      notify.error(`Couldn't export the PDF: ${error.message}`, { autoClose: 9000 });
+    } finally {
+      setExportingPdf(false);
+    }
   };
 
   // Pagination
@@ -375,8 +405,8 @@ export default function OutgoingMTFiles() {
     <Page>
       {/* Stats Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Total MT files" value={view.totalFiles.count} tone="navy" hint={pastDate ? 'For the selected date' : 'For today'} delay="40ms" />
-        <MetricCard label="Successfully moved" value={view.successfullyMoved.count} tone="success" hint={pastDate ? 'For the selected date' : 'For today'} delay="90ms" />
+        <MetricCard label="Total MT files" value={view.totalFiles.count} tone="navy" hint={pastDate ? (String(viewDate).includes('..') ? 'For the selected period' : 'For the selected date') : 'For today'} delay="40ms" />
+        <MetricCard label="Successfully moved" value={view.successfullyMoved.count} tone="success" hint={pastDate ? (String(viewDate).includes('..') ? 'For the selected period' : 'For the selected date') : 'For today'} delay="90ms" />
         <MetricCard label="In processing" value={view.inProcessing.count} tone="pending" hint="Waiting to print" delay="140ms" />
         <MetricCard label="Failed transfers" value={view.failedTransfers.count} tone="failed" hint={Number(view.failedTransfers.count) > 0 ? 'Requires attention' : 'All clear'} delay="190ms" />
       </div>
@@ -388,9 +418,14 @@ export default function OutgoingMTFiles() {
         tone="violet"
         delay="240ms"
         actions={
-          <Button variant="primary" icon={Download} onClick={exportToCSV}>
-            Export CSV
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button icon={ExcelIcon} onClick={exportToCSV} disabled={!filteredFiles.length}>
+              Export CSV
+            </Button>
+            <Button icon={PdfIcon} onClick={exportToPdf} disabled={!filteredFiles.length || exportingPdf}>
+              {exportingPdf ? 'Preparing PDF…' : 'Export PDF'}
+            </Button>
+          </div>
         }
       >
         <Toolbar>

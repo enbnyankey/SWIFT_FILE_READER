@@ -19,9 +19,11 @@ export default function AppToaster() {
         draggable
         theme="light"
         toastClassName="app-toast"
+        style={{ top: 76 }} // just under the top bar
       />
       <Toaster
-        position="top-center"
+        position="top-right"
+        containerStyle={{ top: 76 }}
         gutter={10}
         toastOptions={{
           duration: 5000,

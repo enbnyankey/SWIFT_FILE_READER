@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import { API_BASE_URL, authFetch } from "../../lib/api";
 import { TableSkeleton } from "../components/Skeletons";
+import { useDashboardDate } from "../components/DashboardDateContext";
+import { parseRangeValue, toRangeValue } from "../components/DateRangePicker";
 import { Button, CARD, EmptyState, Page, Pagination, PrintButton, SelectInput, StatusPill, TABLE, Tag } from "../components/ui";
 
 const PAGE_SIZE = 25;
@@ -31,6 +33,14 @@ const money = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionD
 const int = (n) => Number(n || 0).toLocaleString();
 const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—");
 const DATE_KEYS = new Set(["created_at", "updated_at", "printed_at"]);
+
+/** Turn the shared top-bar range into this page's Period field (a matching preset, or a custom range). */
+function periodFromRange(value) {
+  const today = isoDay(new Date());
+  const { from, to } = parseRangeValue(value || today);
+  const preset = Object.entries(PERIODS).find(([key, fn]) => key !== "any" && fn()[0] === from && fn()[1] === to)?.[0];
+  return preset ? { period: preset, from: "", to: "" } : { period: "custom", from, to };
+}
 
 const LABEL = "mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500";
 const FIELD =
@@ -277,7 +287,9 @@ function DetailDrawer({ target, onClose, onPrinted }) {
 
 // ─────────── Page ───────────
 export default function EnquiryPage() {
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  // The period follows the date range in the top bar (shared by every page); "Any date" is local to this page.
+  const { dateRange, setDateRange } = useDashboardDate();
+  const [filters, setFilters] = useState(() => ({ ...EMPTY_FILTERS, ...periodFromRange(dateRange) }));
   const [showMore, setShowMore] = useState(false);
   const [page, setPage] = useState(1);
   const [result, setResult] = useState(null);
@@ -288,6 +300,21 @@ export default function EnquiryPage() {
   const searchRef = useRef(null);
 
   const [from, to] = filters.period === "custom" ? [filters.from, filters.to] : PERIODS[filters.period]();
+
+  // top bar -> this page
+  useEffect(() => {
+    if (!dateRange || filters.period === "any") return;
+    const g = parseRangeValue(dateRange);
+    if (g.from === from && g.to === to) return;
+    setFilters((current) => ({ ...current, ...periodFromRange(dateRange) }));
+    setPage(1);
+  }, [dateRange]); // eslint-disable-line react-hooks/exhaustive-deps
+  // this page -> top bar
+  useEffect(() => {
+    if (!from || !to) return;
+    const value = toRangeValue({ from: from <= to ? from : to, to: from <= to ? to : from });
+    if (value !== dateRange) setDateRange(value);
+  }, [from, to]); // eslint-disable-line react-hooks/exhaustive-deps
   const query = useMemo(() => {
     const params = { page: String(page), pageSize: String(PAGE_SIZE), system: filters.system, status: filters.status };
     if (filters.q.trim()) params.q = filters.q.trim();
@@ -336,7 +363,7 @@ export default function EnquiryPage() {
     setPage(1);
   };
   const reset = () => {
-    setFilters(EMPTY_FILTERS);
+    setFilters({ ...EMPTY_FILTERS, ...periodFromRange(dateRange) });
     setPage(1);
   };
   const extraCount = ["status", "currency", "minAmount", "maxAmount"].filter((k) => filters[k] !== EMPTY_FILTERS[k]).length;

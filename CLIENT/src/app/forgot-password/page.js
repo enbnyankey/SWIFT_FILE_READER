@@ -155,7 +155,7 @@ export default function ForgotPasswordPage() {
                       </Link>
                       <p className="mt-4 text-sm text-[#667085]">
                         Didn&apos;t get it? Check spam, or{' '}
-                        <button type="button" onClick={resetForm} className="font-semibold text-[#000083] hover:underline">
+                        <button suppressHydrationWarning type="button" onClick={resetForm} className="font-semibold text-[#000083] hover:underline">
                           try another email
                         </button>
                       </p>
@@ -174,7 +174,7 @@ export default function ForgotPasswordPage() {
                           </label>
                           <div className="lx-field">
                             <Mail className="lx-field-icon h-4 w-4 shrink-0" />
-                            <input
+                            <input suppressHydrationWarning
                               id="email"
                               type="email"
                               name="email"
@@ -189,7 +189,7 @@ export default function ForgotPasswordPage() {
                           </div>
                         </div>
 
-                        <button
+                        <button suppressHydrationWarning
                           type="submit"
                           disabled={loading}
                           className="lx-primary group relative inline-flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-md text-sm font-semibold text-white transition-all duration-300 active:scale-[0.99] disabled:cursor-not-allowed"

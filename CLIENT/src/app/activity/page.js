@@ -369,10 +369,14 @@ setMxTopCurrency(byCurrency[0] || null);
   }
 };
 
-    fetchMXStats();
-    fetchMTStats();
+    // The selected date range (effect below) fills the page; only load live "today"
+    // figures when there is no selected range, so they never overwrite it.
+    if (!viewDate) {
+      fetchMXStats();
+      fetchMTStats();
+    }
     // fetchFolderSize();
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fetch MX stats by date
   const fetchMXStatsByDate = async (date) => {
@@ -534,7 +538,7 @@ setMxTopCurrency(byCurrency[0] || null);
         <Panel
           className="xl:col-span-2"
           title="Performance overview"
-          subtitle="Processed vs failed · last 24 hours"
+          subtitle={`Total files, pending prints and failed prints · ${String(viewDate).includes("..") ? "selected period" : "selected day"}`}
           icon={ActivityIcon}
           tone={systemTone}
           bodyClassName="p-5"

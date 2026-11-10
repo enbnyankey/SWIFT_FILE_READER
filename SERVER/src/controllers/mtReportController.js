@@ -3,6 +3,9 @@ import fs from "fs/promises";
 import path from "path";
 import { v4 as uuidv4 } from "uuid";
 import {  insertFileBackupIntoDb, insertFileReferenceIntoDb   } from "../utilities/insertConversionsAndLogsToDb.js";
+import { readDateRange, rangeQuery, todayRange } from '../utilities/dateRange.js';
+import { fetchPrintAnalytics } from '../utilities/printAnalytics.js';
+import { publishMtResult } from '../utilities/liveEvents.js';
 
 /**
  * Get MT path configuration from database
@@ -847,6 +850,11 @@ export const processMTFilesLogic = async (
           amount: mtDetails.amount,
           currency: mtDetails.currency,
         });
+        try {
+          publishMtResult(results.successful[results.successful.length - 1]);
+        } catch (_) {
+          /* notifications must never break processing */
+        }
 
         console.log(`✓ Successfully processed: ${file.name}`);
       } catch (error) {
@@ -877,6 +885,11 @@ export const processMTFilesLogic = async (
           fileName: file.name,
           error: error.message,
         });
+        try {
+          publishMtResult(results.failed[results.failed.length - 1], true);
+        } catch (_) {
+          /* notifications must never break processing */
+        }
       }
     }
   } catch (error) {
@@ -1096,7 +1109,8 @@ export const getMTDashboardStats = async (req, res) => {
   try {
     // Extract date from query parameters, default to today
     const dateParam = req.query.date;
-    const targetDate = dateParam || new Date().toISOString().split('T')[0];
+    const range = readDateRange(req.query) || todayRange();
+    const targetDate = range.from;
     
     console.log(`[getMTDashboardStats] Fetching stats for date:`, targetDate);
 
@@ -1263,17 +1277,17 @@ export const getMTDashboardStats = async (req, res) => {
       backupCountResult,
       movedCountResult,
     ] = await Promise.all([
-      pgConnectionConfig.query(totalQuery, [targetDate]),
-      pgConnectionConfig.query(currencyQuery, [targetDate]),
-      pgConnectionConfig.query(recentQuery, [targetDate]),
-      pgConnectionConfig.query(dailyPrintedStatsQuery, [targetDate]),
-      pgConnectionConfig.query(dailyPendingStatsQuery, [targetDate]),
-      pgConnectionConfig.query(dailyFailedStatsQuery, [targetDate]),
-      pgConnectionConfig.query(dailyMovedStatsQuery, [targetDate]),
-      pgConnectionConfig.query(dailyTotalStatsQuery, [targetDate]),
-      pgConnectionConfig.query(backupStatsQuery, [targetDate]),
-      pgConnectionConfig.query(backupCountQuery, [targetDate]),
-      pgConnectionConfig.query(movedCountQuery, [targetDate]),
+      rangeQuery(totalQuery, range),
+      rangeQuery(currencyQuery, range),
+      rangeQuery(recentQuery, range),
+      rangeQuery(dailyPrintedStatsQuery, range),
+      rangeQuery(dailyPendingStatsQuery, range),
+      rangeQuery(dailyFailedStatsQuery, range),
+      rangeQuery(dailyMovedStatsQuery, range),
+      rangeQuery(dailyTotalStatsQuery, range),
+      rangeQuery(backupStatsQuery, range),
+      rangeQuery(backupCountQuery, range),
+      rangeQuery(movedCountQuery, range),
     ]);
 
     const stats = totalResult.rows[0];
@@ -1370,8 +1384,8 @@ export const getMTDashboardStats = async (req, res) => {
  */
 export const getDiagnosticBackupData = async (req, res) => {
   try {
-    const { date } = req.query;
-    const targetDate = date || new Date().toISOString().split('T')[0];
+    const range = readDateRange(req.query) || todayRange();
+    const targetDate = range.from;
 
     console.log(`[DIAGNOSTIC] Checking backup data for date: ${targetDate}`);
 
@@ -1446,12 +1460,12 @@ export const getDiagnosticBackupData = async (req, res) => {
       orphanedPrintedResult,
       orphanedTransfersResult,
     ] = await Promise.all([
-      pgConnectionConfig.query(mtDetailsQuery, [targetDate]),
-      pgConnectionConfig.query(auditLogsQuery, [targetDate]),
-      pgConnectionConfig.query(fileReferencesQuery, [targetDate]),
-      pgConnectionConfig.query(backupQueryResult, [targetDate]),
-      pgConnectionConfig.query(orphanedPrintedQuery, [targetDate]),
-      pgConnectionConfig.query(orphanedTransfersQuery, [targetDate]),
+      rangeQuery(mtDetailsQuery, range),
+      rangeQuery(auditLogsQuery, range),
+      rangeQuery(fileReferencesQuery, range),
+      rangeQuery(backupQueryResult, range),
+      rangeQuery(orphanedPrintedQuery, range),
+      rangeQuery(orphanedTransfersQuery, range),
     ]);
 
     res.json({
@@ -1510,15 +1524,19 @@ export const getDiagnosticBackupData = async (req, res) => {
  */
 export const getMTStatsByDate = async (req, res) => {
   try {
-    const { date } = req.query;
-
-    // Validate date
-    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    let range;
+    try {
+      range = readDateRange(req.query);
+    } catch (_) {
+      range = null;
+    }
+    if (!range) {
       return res.status(400).json({
         success: false,
-        errorMessage: "Invalid or missing date. Use YYYY-MM-DD format.",
+        errorMessage: "Invalid or missing date. Use YYYY-MM-DD or YYYY-MM-DD..YYYY-MM-DD.",
       });
     }
+    const date = range.from;
 
     // --- Parameterized queries using $1 ---
     const totalStatsQuery = `
@@ -1629,13 +1647,13 @@ export const getMTStatsByDate = async (req, res) => {
       filesResult,
       backupFilesResult,
     ] = await Promise.all([
-      pgConnectionConfig.query(totalStatsQuery, [date]),
-      pgConnectionConfig.query(printedStatsQuery, [date]),
-      pgConnectionConfig.query(pendingStatsQuery, [date]),
-      pgConnectionConfig.query(failedStatsQuery, [date]),
-      pgConnectionConfig.query(movedStatsQuery, [date]),
-      pgConnectionConfig.query(filesQuery, [date]),
-      pgConnectionConfig.query(backupFilesQuery, [date]),
+      rangeQuery(totalStatsQuery, range),
+      rangeQuery(printedStatsQuery, range),
+      rangeQuery(pendingStatsQuery, range),
+      rangeQuery(failedStatsQuery, range),
+      rangeQuery(movedStatsQuery, range),
+      rangeQuery(filesQuery, range),
+      rangeQuery(backupFilesQuery, range),
     ]);
 
     // --- Extract rows ---
@@ -2037,56 +2055,12 @@ export const getMTPrintingAnalyticsByCurrency = async (req, res) => {
 
 export const getAnalytics = async (req, res) => {
   try {
-    const { date, days } = req.query;
-    
-    let query;
-    let params = [];
-
-    if (date) {
-      // Filter by specific date
-      query = `
-        SELECT
-            DATE(created_at) as date,
-            COUNT(*) as total,
-            COUNT(CASE WHEN is_printed = 'F' THEN 1 END) as printed
-        FROM TB_MT_DETAILS
-        WHERE (created_at >= $1::date AND created_at < $1::date + INTERVAL '1 day')
-        GROUP BY DATE(created_at)
-        ORDER BY date ASC
-      `;
-      params = [date];
-    } else {
-      // Default to last 90 days if no dates provided
-      const daysParam = parseInt(days) || 90;
-      query = `
-        SELECT
-            DATE(created_at) as date,
-            COUNT(*) as total,
-            COUNT(CASE WHEN is_printed = 'F' THEN 1 END) as printed
-        FROM TB_MT_DETAILS
-        WHERE created_at >= CURRENT_DATE - INTERVAL '1 day' * $1
-        GROUP BY DATE(created_at)
-        ORDER BY date ASC
-      `;
-      params = [daysParam];
-    }
-
-    const result = await pgConnectionConfig.query(query, params);
-
-    // Format data for chart: convert to ISO date strings
-    const formattedData = result.rows.map((row) => ({
-      date: new Date(row.date).toISOString().split("T")[0],
-      total: parseInt(row.total) || 0,
-      printed: parseInt(row.printed) || 0,
-    }));
-
-    res.json({
-      success: true,
-      data: formattedData,
-    });
+    // Total / pending / failed prints over time for the Activity chart (hourly for one day, daily for a range).
+    const data = await fetchPrintAnalytics('TB_MT_DETAILS', req.query);
+    res.json({ success: true, data });
   } catch (error) {
     console.error("Error fetching analytics:", error);
-    res.status(500).json({
+    res.status(error.status || 500).json({
       success: false,
       errorMessage: error.message,
     });

@@ -9,7 +9,8 @@ import {
     getLastTwoPrinters,
     getPrintersForInternalUse,
     updatePrinter,
-    testPrinterConnection
+    testPrinterConnection,
+    printTestPage
 } from "../controllers/tbPrinterController.js";
 const tbPrintersRoute = express.Router();
 
@@ -24,6 +25,10 @@ tbPrintersRoute.post('/addNewPrinter', (req, res) => {
 });
 tbPrintersRoute.post('/testPrinter', (req, res) => {
     testPrinterConnection(req, res);
+});
+// Print a real test page (admins only - POST on /tbPrinters is admin-only)
+tbPrintersRoute.post('/printTestPage', (req, res) => {
+    printTestPage(req, res);
 });
 tbPrintersRoute.put('/updatePrinter/:printerId', (req, res) => {
     updatePrinter(req, res, pgConnectionConfig);

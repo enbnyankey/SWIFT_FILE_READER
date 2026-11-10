@@ -1,0 +1,11 @@
+2026-11-10T12:27:44: [DB] Idle connection error (pool will reconnect on next query): read ECONNRESET
+2026-11-10T12:27:44: [WATCHER] Could not load MT configurations: connect ENETUNREACH 10.203.14.50:5432
+2026-11-10T12:27:44: [Startup Automation] Could not load MX path configuration from the database: connect ENETUNREACH 10.203.14.50:5432
+2026-11-10T12:29:52: [WATCHER] Could not load MT configurations: connect ENETUNREACH 10.203.14.50:5432
+2026-11-10T12:29:52: [Startup Automation] Could not load MX path configuration from the database: connect ENETUNREACH 10.203.14.50:5432
+2026-11-10T13:34:33: [DB] Idle connection error (pool will reconnect on next query): read ECONNRESET
+2026-11-10T13:34:33: [DB] Idle connection error (pool will reconnect on next query): read ECONNRESET
+2026-11-10T13:34:34: [WATCHER] Could not load MT configurations: connect ENETUNREACH 10.203.14.50:5432
+2026-11-10T13:34:34: [Startup Automation] Could not load MX path configuration from the database: connect ENETUNREACH 10.203.14.50:5432
+2026-11-10T13:53:15: [WATCHER] Could not load MT configurations: connect ENETUNREACH 10.203.14.50:5432
+2026-11-10T13:53:15: [Startup Automation] Could not load MX path configuration from the database: connect ENETUNREACH 10.203.14.50:5432

@@ -36,7 +36,8 @@ export default function BackupPage() {
 
   // Initialize with today's date on mount and fetch data
   useEffect(() => {
-    const today = new Date().toISOString().split('T')[0];
+    // Load both MX and MT for the selected date range (shared across the app).
+    const today = viewDate || new Date().toISOString().split('T')[0];
     
     const fetchBackupData = async () => {
       try {

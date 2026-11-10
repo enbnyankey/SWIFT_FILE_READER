@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { pgConnectionConfig } from '../utilities/pgConnectionConfig.js';
 import { normalizePrinterUrl } from './printer/printerService.js';
+import { publishEvent } from '../utilities/liveEvents.js';
 
 /**
  * MT Print Destination Watcher
@@ -251,6 +252,7 @@ class MTPrintDestinationWatcher {
 
       if (!printerUrl) {
         console.error(`[MT-PRINT-WATCHER] Printer URL not configured. Cannot print ${fileName}`);
+        publishEvent({ level: 'warning', system: 'MT', fileName, title: 'MT print skipped', message: `${fileName}: no printer is set up for ${config?.configuration_name || 'this folder'}. Add one on the Setup page.` });
         return;
       }
 
@@ -282,6 +284,7 @@ class MTPrintDestinationWatcher {
       });
 
       console.log(`[MT-PRINT-WATCHER] ✓ Auto-print job initiated for ${fileName}. Job ID: ${printResult.jobId}`);
+      publishEvent({ level: 'success', system: 'MT', fileName, title: 'MT file printed', message: `${fileName} sent to the printer${printResult.jobId ? ` (job #${printResult.jobId})` : ''}` });
 
       // Try to update database
       try {
@@ -305,6 +308,7 @@ class MTPrintDestinationWatcher {
 
     } catch (error) {
       console.error(`[MT-PRINT-WATCHER] Error printing ${fileName}:`, error);
+      publishEvent({ level: 'error', system: 'MT', fileName, title: 'MT print failed', message: `${fileName}: ${error?.message || error}` });
     }
   }
 
