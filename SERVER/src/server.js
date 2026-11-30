@@ -25,7 +25,9 @@ import tbPrintPathsRoute from './routes/tbPrintPathsRoute.js';
 import systemRoute from './routes/systemRoute.js';
 import authRoute from './routes/authRoute.js';
 import authenticateToken from './middleware/auth.middleware.js';
-import requireAdmin, { adminForChanges } from './middleware/requireAdmin.js';
+import requireAdmin, { adminForChanges, viewerReadOnly } from './middleware/requireAdmin.js';
+// Every signed-in API: check the token, then keep VIEWER (read-only) users to reading.
+const signedIn = [authenticateToken, viewerReadOnly];
 // import tbPrintPathsRoute from './routes/tb_printPathsRoute.js';
 import { encrypt, decrypt } from './utilities/encryptionService.js';
 import  mtFileTransferRoutes from './routes/mtFileTransferRoutes.js';
@@ -78,29 +80,29 @@ const waitForDatabase = async (retryDelayMs = 10000) => {
 
 // Routes
 app.use('/', authRoute);
-app.use('/batchSwiftMessagesConversion', authenticateToken, batchSwiftMessagesConversionRoute);
-app.use('/sendEmailNotifications', authenticateToken, sendEmailNotificationsRoute);
-app.use('/singleSwiftMessageConversion', authenticateToken, singleSwiftMessageConversionRoute);
-app.use('/tbNotifications', authenticateToken, tbNotificationsRoute);
-app.use('/tbScheduledPathAndTime', authenticateToken, adminForChanges, tbScheduledPathAndTimeRoute);
-app.use('/tbSwiftAuditLogs', authenticateToken, tbSwiftAuditLogsRoute);
-app.use('/tbSwiftConversions', authenticateToken, tbSwiftConversionsroute);
-app.use('/tbUserAuditLogs', authenticateToken, tbUserAuditLogRoute);
-app.use('/tbUsers', authenticateToken, requireAdmin, tbUsersRoute); // user management: admins only
-app.use('/tbFileTransferAndAuditLog', authenticateToken, tbFileTransferAndAuditLogRoute);
-app.use('/printerFiles', authenticateToken, printerRoute);
-app.use('/mx-reports', authenticateToken, mxReportsRoute);
-app.use('/daily-transactions', authenticateToken, dailyTransactionsRoute);
-app.use('/moved-files', authenticateToken, movedFilesRoute);
-app.use('/tbPrinters', authenticateToken, adminForChanges, tbPrintersRoute); // Setup: changing printers is admin-only
-app.use('/tbPrintPaths', authenticateToken, adminForChanges, tbPrintPathsRoute); // Setup: changing MX folders is admin-only
-app.use('/system', authenticateToken, systemRoute);
+app.use('/batchSwiftMessagesConversion', signedIn, batchSwiftMessagesConversionRoute);
+app.use('/sendEmailNotifications', signedIn, sendEmailNotificationsRoute);
+app.use('/singleSwiftMessageConversion', signedIn, singleSwiftMessageConversionRoute);
+app.use('/tbNotifications', signedIn, tbNotificationsRoute);
+app.use('/tbScheduledPathAndTime', signedIn, adminForChanges, tbScheduledPathAndTimeRoute);
+app.use('/tbSwiftAuditLogs', signedIn, tbSwiftAuditLogsRoute);
+app.use('/tbSwiftConversions', signedIn, tbSwiftConversionsroute);
+app.use('/tbUserAuditLogs', signedIn, tbUserAuditLogRoute);
+app.use('/tbUsers', signedIn, requireAdmin, tbUsersRoute); // user management: admins only
+app.use('/tbFileTransferAndAuditLog', signedIn, tbFileTransferAndAuditLogRoute);
+app.use('/printerFiles', signedIn, printerRoute);
+app.use('/mx-reports', signedIn, mxReportsRoute);
+app.use('/daily-transactions', signedIn, dailyTransactionsRoute);
+app.use('/moved-files', signedIn, movedFilesRoute);
+app.use('/tbPrinters', signedIn, adminForChanges, tbPrintersRoute); // Setup: changing printers is admin-only
+app.use('/tbPrintPaths', signedIn, adminForChanges, tbPrintPathsRoute); // Setup: changing MX folders is admin-only
+app.use('/system', signedIn, systemRoute);
 // Setup: changing MT folders is admin-only (the rest of /mtFileTransfer stays open to signed-in users)
-app.use(['/mtFileTransfer/createFolderPaths', '/mtFileTransfer/updateFolderPaths'], authenticateToken, requireAdmin);
-app.use('/mtFileTransfer', authenticateToken, mtFileTransferRoutes);
-app.use('/reports', authenticateToken, reportsRoute);
-app.use('/enquiry', authenticateToken, enquiryRoute);
-app.use('/events', authenticateToken, eventsRoute);
+app.use(['/mtFileTransfer/createFolderPaths', '/mtFileTransfer/updateFolderPaths'], signedIn, requireAdmin);
+app.use('/mtFileTransfer', signedIn, mtFileTransferRoutes);
+app.use('/reports', signedIn, reportsRoute);
+app.use('/enquiry', signedIn, enquiryRoute);
+app.use('/events', signedIn, eventsRoute);
 
 
 // Unknown routes get a JSON 404 instead of Express's HTML page.

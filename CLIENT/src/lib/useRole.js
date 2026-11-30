@@ -55,5 +55,6 @@ export function useRole() {
     load().then((c) => c.checked && setState(c));
     return () => listeners.delete(setState);
   }, []);
-  return state;
+  // VIEWER is read-only: hide what it can't do (print, reprint). The server refuses it anyway.
+  return { ...state, canAct: String(state.role || '').toUpperCase() !== 'VIEWER' };
 }

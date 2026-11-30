@@ -2,7 +2,7 @@ import express from "express";
 import { exec } from "child_process";
 import { pgConnectionConfig } from "../utilities/pgConnectionConfig.js";
 import { getSystemStatus } from "../controllers/systemController.js";
-import requireAdmin, { ADMIN_ROLE, roleOf } from "../middleware/requireAdmin.js";
+import requireAdmin, { ADMIN_ROLE, localUserIdOf, roleOf } from "../middleware/requireAdmin.js";
 import { previewReset, resetData } from "../services/system/resetData.js";
 import { readSettings, writeSettings } from "../services/system/settingsStore.js";
 import { createUser, deleteUser, setPassword, updateUser } from "../services/system/userAdmin.js";
@@ -112,7 +112,7 @@ const allowedRoles = async () => {
       WHERE t.relname = 'tb_users' AND c.contype = 'c' AND pg_get_constraintdef(c.oid) ILIKE '%role%'`,
   );
   const found = rows.flatMap((r) => [...r.def.matchAll(/'([^']+)'/g)].map((m) => m[1]));
-  return found.length ? [...new Set(found)] : ["ADMIN", "REGULAR"];
+  return found.length ? [...new Set(found)] : ["ADMIN", "REGULAR", "VIEWER"];
 };
 
 systemRoute.get("/users", requireAdmin, async (req, res) => {
@@ -137,7 +137,7 @@ systemRoute.get("/users", requireAdmin, async (req, res) => {
           role: u.role,
           createdAt: u.created_at,
           lastLoginAt: u.last_login_at,
-          isYou: String(u.user_id) === String(req.auth?.sub),
+          isYou: String(u.user_id) === String(localUserIdOf(req.auth)),
         })),
       },
     });
@@ -203,7 +203,7 @@ systemRoute.put("/users/:id/password", requireAdmin, async (req, res) => {
 
 systemRoute.delete("/users/:id", requireAdmin, async (req, res) => {
   try {
-    const user = await deleteUser(userId(req), req.auth?.sub);
+    const user = await deleteUser(userId(req), localUserIdOf(req.auth));
     console.log(`[USERS] ${who(req)} deleted ${user.username}`);
     res.json({ data: user });
   } catch (error) {

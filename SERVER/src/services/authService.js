@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { STAFF360_HOST, XAUTH_APP_KEY, XAUTH_APP_SECRET } from '../config/xauthConfig.js';
+import { resolveAppRole } from '../config/appRoles.js';
 import { verifyPassword } from '../utilities/password.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || process.env.ENCRYPTION_KEY || 'dev-secret-change-me';
@@ -11,15 +12,39 @@ const createError = (status, message) => {
   return error;
 };
 
-const toUserResponse = (row) => ({
+const toUserResponse = (row, role = null) => ({
   id: row.id,
   staffId: row.staff_id,
   username: row.username,
   fullName: row.full_name,
   email: row.email,
+  role,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
+
+export const NO_ACCESS_CODE = 'XAUTH_NO_ACCESS';
+
+/**
+ * The app role this XAuth user may sign in with, from /decode's currentApplicationAccess.
+ * Throws 403 (code XAUTH_NO_ACCESS) when Staff 360 grants no access to this app, or only
+ * roles this app doesn't define - in that case no local user or session is created.
+ */
+const requireApplicationAccess = (decodedUser) => {
+  const roles = decodedUser?.currentApplicationAccess?.roles;
+  const role = decodedUser?.hasApplicationAccess === true && Array.isArray(roles) ? resolveAppRole(roles) : null;
+  if (role) return role;
+
+  console.log('[XAUTH] Sign-in refused: no access to this application', {
+    staffId: decodedUser?.staffId,
+    hasApplicationAccess: decodedUser?.hasApplicationAccess,
+    roleCodes: Array.isArray(roles) ? roles.map((r) => r?.roleCode) : null,
+  });
+  const appName = String(decodedUser?.appName || '').trim() || 'this application';
+  const error = createError(403, `You do not have access to ${appName}. Please contact your administrator.`);
+  error.code = NO_ACCESS_CODE;
+  throw error;
+};
 
 const toLocalUserResponse = (row) => ({
   id: row.user_id,
@@ -209,6 +234,8 @@ const upsertUserByStaffId = async (pg, user) => {
 export async function processXAuthCallback(pg, token) {
   console.log('[XAUTH] Processing callback token');
   const decodedUser = await decodeXAuthToken(token);
+  // Access can change in Staff 360 at any time, so it is checked on every login.
+  const role = requireApplicationAccess(decodedUser);
   const localUser = await upsertUserByStaffId(pg, decodedUser);
   console.log('[XAUTH] Local user upsert complete', {
     id: localUser.id,
@@ -219,17 +246,19 @@ export async function processXAuthCallback(pg, token) {
     sub: localUser.id,
     staffId: localUser.staff_id,
     username: localUser.username,
+    role,
     authType: 'xauth',
   });
 
   console.log('[XAUTH] Session token created for callback user', {
     userId: localUser.id,
     staffId: localUser.staff_id,
+    role,
   });
 
   return {
     token: tokenValue,
-    user: toUserResponse(localUser),
+    user: toUserResponse(localUser, role),
   };
 }
 
@@ -349,5 +378,5 @@ export async function getCurrentUser(pg, auth) {
     return toLocalUserResponse(fallbackLocalResult.rows[0]);
   }
 
-  return toUserResponse(result.rows[0]);
+  return toUserResponse(result.rows[0], auth?.role || null);
 }

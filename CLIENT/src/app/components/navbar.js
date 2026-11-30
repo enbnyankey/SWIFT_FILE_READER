@@ -45,6 +45,12 @@ const ROUTE_META = {
 	},
 };
 
+// Every signed-in page has an entry above, so any other address is the 404 page (app/not-found.js).
+const NOT_FOUND_META = {
+	title: 'Page Not Found',
+	subtitle: "This address doesn't match any page",
+};
+
 const getInitials = (user) => {
 	if (!user) {
 		return 'U';
@@ -184,7 +190,7 @@ export default function Navbar({ onMenuClick = () => {} }) {
 	}, []);
 
 	const routeMeta = useMemo(
-		() => ROUTE_META[pathname] || { title: 'Dashboard', subtitle: 'Monitor your workflow' },
+		() => ROUTE_META[pathname] || NOT_FOUND_META,
 		[pathname],
 	);
 	const initials = useMemo(() => getInitials(user), [user]);

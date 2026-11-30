@@ -3,6 +3,7 @@ import {
 	getCurrentUser,
 	getXAuthLoginUrl,
 	loginUser,
+	NO_ACCESS_CODE,
 	processXAuthCallback,
 } from '../services/authService.js';
 import { registerUser, requestPasswordReset, resetPassword } from '../services/accountService.js';
@@ -36,6 +37,12 @@ export const xauthLogin = async (req, res) => {
 	}
 };
 
+const clientCallbackUrl = () => String(
+	process.env.XAUTH_CLIENT_CALLBACK_URL ||
+	process.env.CLIENT_APP_URL ||
+	'http://localhost:6402/xauth/complete',
+).trim();
+
 export const callback = async (req, res) => {
 	try {
 		const token = String(req.query?.token || '').trim();
@@ -45,11 +52,7 @@ export const callback = async (req, res) => {
 			tokenPrefix: token.slice(0, 8),
 		});
 		const result = await processXAuthCallback(pgConnectionConfig, token);
-		const callbackRedirectBase = String(
-			process.env.XAUTH_CLIENT_CALLBACK_URL ||
-			process.env.CLIENT_APP_URL ||
-			'http://localhost:6402/xauth/complete',
-		).trim();
+		const callbackRedirectBase = clientCallbackUrl();
 		console.log('[XAUTH] Preparing client redirect', { callbackRedirectBase, userId: result?.user?.id, staffId: result?.user?.staffId });
 		console.log('[XAUTH] Redirecting to client callback route', { callbackRedirectBase });
 
@@ -67,6 +70,18 @@ export const callback = async (req, res) => {
 			...result,
 		});
 	} catch (error) {
+		// The browser was sent here by /xauth/complete: take it back to the login page with a
+		// reason code (the page owns the wording), instead of showing raw JSON.
+		// The login page's own fetch asks for JSON and gets the error message as before.
+		if (req.accepts(['json', 'html']) === 'html') {
+			try {
+				const loginUrl = new URL('/login', clientCallbackUrl());
+				loginUrl.searchParams.set('xauth_error', error?.code === NO_ACCESS_CODE ? 'no_access' : 'failed');
+				return res.redirect(302, loginUrl.toString());
+			} catch (_) {
+				// CLIENT_APP_URL / XAUTH_CLIENT_CALLBACK_URL isn't a valid URL - fall through to JSON.
+			}
+		}
 		return handleError(res, error);
 	}
 };

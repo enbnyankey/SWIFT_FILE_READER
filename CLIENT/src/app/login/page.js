@@ -110,6 +110,20 @@ function LoginContent() {
       // storage unavailable
     }
   }, []);
+
+  // Staff360 sign-in sent the user back here: say why (the server only passes a code).
+  useEffect(() => {
+    const reason = searchParams.get('xauth_error');
+    if (!reason) return;
+    showErrorToast(
+      reason === 'no_access'
+        ? { title: 'No access', detail: 'You do not have access to MX File Monitor. Please contact your administrator.' }
+        : { title: 'Staff360 sign-in failed', detail: 'Something went wrong while signing you in with Staff360. Please try again.' },
+    );
+    const url = new URL(window.location.href);
+    url.searchParams.delete('xauth_error');
+    window.history.replaceState(null, '', url.pathname + url.search);
+  }, [searchParams]);
   const [themeKey, setThemeKey] = useState(() => {
     const requested = searchParams.get('theme');
     return requested && THEMES[requested] ? requested : 'light';
