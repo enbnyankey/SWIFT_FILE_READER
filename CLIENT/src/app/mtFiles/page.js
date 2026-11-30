@@ -11,6 +11,7 @@ import {
 import { API_BASE_URL, authFetch } from "../../lib/api";
 import { toast as notify } from "react-toastify";
 import { useDashboardDate } from '../components/DashboardDateContext';
+import { useRole } from '../../lib/useRole';
 import { formatRange } from '../components/DateRangePicker';
 import { currencyTotals, downloadCsv, downloadPdf } from '../../lib/exportTable';
 
@@ -20,6 +21,7 @@ const PdfIcon = (props) => <FileText {...props} color="#dc2626" />;
 
 export default function OutgoingMTFiles() {
   const { mtDate: viewDate } = useDashboardDate();
+  const { canAct } = useRole(); // VIEWER: no Print column
   const [searchTerm, setSearchTerm] = useState("");
   const [senderFilter, setSenderFilter] = useState("All Senders");
   const [receiverFilter, setReceiverFilter] = useState("All Receivers");
@@ -456,7 +458,7 @@ export default function OutgoingMTFiles() {
                   <th className={TABLE.th}>Currency</th>
                   <th className={TABLE.th}>Timestamp</th>
                   <th className={TABLE.th}>Status</th>
-                  <th className={`${TABLE.th} text-right`}>Print</th>
+                  {canAct ? <th className={`${TABLE.th} text-right`}>Print</th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -476,20 +478,22 @@ export default function OutgoingMTFiles() {
                         <td className={TABLE.td}>{file.currency ? <Tag>{file.currency}</Tag> : <span className="text-slate-400">N/A</span>}</td>
                         <td className={`${TABLE.td} whitespace-nowrap text-slate-500`}>{file.timestamp}</td>
                         <td className={TABLE.td}><StatusPill status={printedIds.has(file.id) ? "DELIVERED" : file.status} /></td>
-                        <td className={`${TABLE.td} text-right`}>
-                          <PrintButton
-                            printed={file.status === "DELIVERED" || printedIds.has(file.id)}
-                            printing={printingId === file.id}
-                            disabled={(printingId !== null && printingId !== file.id) || typeof file.id === "number" && !Number.isInteger(file.id)}
-                            onClick={() => printFile(file)}
-                          />
-                        </td>
+                        {canAct ? (
+                          <td className={`${TABLE.td} text-right`}>
+                            <PrintButton
+                              printed={file.status === "DELIVERED" || printedIds.has(file.id)}
+                              printing={printingId === file.id}
+                              disabled={(printingId !== null && printingId !== file.id) || typeof file.id === "number" && !Number.isInteger(file.id)}
+                              onClick={() => printFile(file)}
+                            />
+                          </td>
+                        ) : null}
                       </tr>
                     );
                   })
                 ) : (
                   <tr>
-                    <td colSpan="9">
+                    <td colSpan={canAct ? 9 : 8}>
                       <EmptyState
                         icon={Search}
                         title={sourceCount === 0 ? 'No MT files for this date' : 'No files match your search'}

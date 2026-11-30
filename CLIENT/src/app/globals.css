@@ -2,16 +2,17 @@
 
 :root {
   /* Base surfaces */
-  --background: #f4f6f8;
+  --background: #f5f6fb;
   --foreground: #1f2933;
 
-  /* Semantic design tokens (referenced across the app) */
-  --bg: #f4f6f8;          /* page background */
+  /* Semantic design tokens. Use these (bg-accent, text-muted, ...) instead of typing colour codes.
+     They match what the pages show: the navy brand (#000083) and the app frame's background. */
+  --bg: #f5f6fb;          /* page background (same as the app frame) */
   --surface: #ffffff;     /* cards, panels */
   --border: #e2e8f0;      /* hairlines */
-  --muted: #64748b;       /* secondary text */
-  --accent: #00837d;      /* brand teal */
-  --accent-soft: #e0f2f1; /* accent tint */
+  --muted: #64748b;       /* secondary text (readable on white: 4.8:1) */
+  --accent: #000083;      /* brand navy */
+  --accent-soft: #eef1fb; /* accent tint (TONES.navy.soft in components/ui.js) */
   --danger: #dc2626;      /* errors / failures */
 }
 
@@ -52,11 +53,11 @@
 @keyframes pulse-slow {
   0%, 100% {
     opacity: 1;
-    box-shadow: 0 0 0 0 rgba(0, 131, 125, 0.5);
+    box-shadow: 0 0 0 0 rgba(0, 0, 131, 0.5);
   }
   50% {
     opacity: 0.6;
-    box-shadow: 0 0 0 4px rgba(0, 131, 125, 0);
+    box-shadow: 0 0 0 4px rgba(0, 0, 131, 0);
   }
 }
 

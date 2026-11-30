@@ -1035,10 +1035,10 @@ DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint k JOIN pg_class c ON c.oi
   WHERE n.nspname = 'public' AND c.relname = 'tb_users' AND k.conname = 'tb_users_email_key') THEN
   ALTER TABLE public.tb_users ADD CONSTRAINT tb_users_email_key UNIQUE (email);
 END IF; END $$;
-DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint k JOIN pg_class c ON c.oid = k.conrelid JOIN pg_namespace n ON n.oid = c.relnamespace
-  WHERE n.nspname = 'public' AND c.relname = 'tb_users' AND k.conname = 'tb_users_role_check') THEN
-  ALTER TABLE public.tb_users ADD CONSTRAINT tb_users_role_check CHECK (((role)::text = ANY (ARRAY[('ADMIN'::character varying)::text, ('REGULAR'::character varying)::text])));
-END IF; END $$;
+-- Roles: ADMIN, REGULAR (operator), VIEWER (read-only). Re-created every run so an older
+-- database that only allowed ADMIN/REGULAR picks up VIEWER too (see add_viewer_role.sql).
+ALTER TABLE public.tb_users DROP CONSTRAINT IF EXISTS tb_users_role_check;
+ALTER TABLE public.tb_users ADD CONSTRAINT tb_users_role_check CHECK (((role)::text = ANY (ARRAY[('ADMIN'::character varying)::text, ('REGULAR'::character varying)::text, ('VIEWER'::character varying)::text])));
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint k JOIN pg_class c ON c.oid = k.conrelid JOIN pg_namespace n ON n.oid = c.relnamespace
   WHERE n.nspname = 'public' AND c.relname = 'tb_users' AND k.conname = 'tb_users_staff_id_key') THEN
   ALTER TABLE public.tb_users ADD CONSTRAINT tb_users_staff_id_key UNIQUE (staff_id);

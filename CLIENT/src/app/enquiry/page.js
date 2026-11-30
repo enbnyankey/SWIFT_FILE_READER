@@ -9,6 +9,7 @@ import {
 import { API_BASE_URL, authFetch } from "../../lib/api";
 import { TableSkeleton } from "../components/Skeletons";
 import { useDashboardDate } from "../components/DashboardDateContext";
+import { useRole } from "../../lib/useRole";
 import { parseRangeValue, toRangeValue } from "../components/DateRangePicker";
 import { Button, CARD, EmptyState, Page, Pagination, PrintButton, SelectInput, StatusPill, TABLE, Tag } from "../components/ui";
 
@@ -73,6 +74,7 @@ function CopyButton({ text, label = "Copy" }) {
 
 // ─────────── Detail drawer ───────────
 function DetailDrawer({ target, onClose, onPrinted }) {
+  const { canAct } = useRole(); // VIEWER: no Print / Reprint
   const [detail, setDetail] = useState(null);
   const [error, setError] = useState("");
   const [tab, setTab] = useState("details");
@@ -159,15 +161,17 @@ function DetailDrawer({ target, onClose, onPrinted }) {
                 <span className={`h-1.5 w-1.5 rounded-full ${s.status === "Printed" ? "bg-emerald-300" : "bg-amber-300"}`} />
                 {s.status}
               </span>
-              <button
-                type="button"
-                onClick={print}
-                disabled={printing || !detail}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-white px-3 text-xs font-semibold text-[#000083] transition hover:bg-indigo-50 disabled:opacity-60"
-              >
-                {printing ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Printer className="h-3.5 w-3.5" />}
-                {printing ? "Printing…" : s.status === "Printed" ? "Reprint" : "Print"}
-              </button>
+              {canAct ? (
+                <button
+                  type="button"
+                  onClick={print}
+                  disabled={printing || !detail}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-white px-3 text-xs font-semibold text-[#000083] transition hover:bg-indigo-50 disabled:opacity-60"
+                >
+                  {printing ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Printer className="h-3.5 w-3.5" />}
+                  {printing ? "Printing…" : s.status === "Printed" ? "Reprint" : "Print"}
+                </button>
+              ) : null}
             </div>
           </div>
           {/* Parties */}
@@ -289,6 +293,7 @@ function DetailDrawer({ target, onClose, onPrinted }) {
 export default function EnquiryPage() {
   // The period follows the date range in the top bar (shared by every page); "Any date" is local to this page.
   const { dateRange, setDateRange } = useDashboardDate();
+  const { canAct } = useRole(); // VIEWER: no Print / Reprint
   const [filters, setFilters] = useState(() => ({ ...EMPTY_FILTERS, ...periodFromRange(dateRange) }));
   const [showMore, setShowMore] = useState(false);
   const [page, setPage] = useState(1);
@@ -581,7 +586,7 @@ export default function EnquiryPage() {
                       <td className={TABLE.td}><StatusPill status={row.status} /></td>
                       <td className={`${TABLE.td} text-right`} onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1">
-                          <PrintButton printed={row.status === "Printed"} printing={printingId === key} disabled={printingId !== null} onClick={() => printRow(row)} />
+                          {canAct ? <PrintButton printed={row.status === "Printed"} printing={printingId === key} disabled={printingId !== null} onClick={() => printRow(row)} /> : null}
                           <button type="button" onClick={() => setSelected(row)} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#000083]" aria-label="Open details">
                             <ChevronRight className="h-4 w-4" />
                           </button>

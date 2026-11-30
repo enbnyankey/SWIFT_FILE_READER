@@ -1,16 +1,16 @@
-import { Geist, Geist_Mono } from "next/font/google";
+import { Poppins } from "next/font/google";
 import "./globals.css";
 import AppShell from './components/AppShell';
 import AppToaster from './components/AppToaster';
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// The app's typeface (globals.css: --font-sans / --font-mono -> var(--font-poppins)).
+// Next downloads it at build time and serves it from this site, so browsers need no internet.
+// Weights: the ones the pages use - normal, medium, semibold, bold.
+const poppins = Poppins({
+  variable: "--font-poppins",
   subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
 
 export const metadata = {
@@ -20,10 +20,11 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    // The font variable goes on <html>: globals.css resolves --font-sans from it at :root.
+    <html lang="en" suppressHydrationWarning className={poppins.variable}>
       <body
         suppressHydrationWarning
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className="antialiased"
       >
         <AppShell>{children}</AppShell>
         <AppToaster />
